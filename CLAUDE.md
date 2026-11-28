@@ -23,7 +23,7 @@ results = run_tests();          % all tests (simulation + recorded LAN-XI fixtur
 results = run_tests('fast');    % without TestEndToEnd and the hidden-window app simulation
 addpath(pwd); runtests('tests/TestDsp.m')                              % one test class
 runtests('tests/TestGui.m', 'ProcedureName', 'openSavedMeasurement')   % one test
-tubebench sim                   % window on the virtual tube (config/sim_thin_screen.json)
+tubebench sim                   % current TIT v3.1 simulation (config/sim_tit_v31.json)
 tubebench                       % window on the real instruments (config/user_config.json)
 run examples/demo_simulation.m  % scripted workflow without the window (see also start_here.m)
 ```
@@ -155,7 +155,7 @@ The configuration files:
 
 - `config/user_config.json` holds the lab settings and is tracked in git.
 - `config/example_config.json` is a neutral template; never copy it over `user_config.json`.
-- `config/sim_thin_screen.json` is the virtual tube.
+- `config/sim_tit_v31.json` is the default simulation. Load `config/sim_thin_screen.json` explicitly for the earlier virtual thin screen.
 
 **Provenance.** `tim.app.softwareVersion` returns the version and the git commit, and both are
 stored with every measurement. When releasing, bump the version number and date in

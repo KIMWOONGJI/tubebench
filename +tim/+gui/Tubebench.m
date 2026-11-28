@@ -1,7 +1,7 @@
 classdef Tubebench < handle
     %TUBEBENCH Main window of tubebench (uifigure, R2022b) for the transfer-impedance tube.
     %
-    %   app = tim.gui.Tubebench();                      % default / example config
+    %   app = tim.gui.Tubebench();                      % current TIT v3.1 simulation
     %   app = tim.gui.Tubebench('config/user_config.json');
     %   app = tim.gui.Tubebench(file, 'Visible', 'off')  % hidden window (automated tests)
     %   app = tim.gui.Tubebench(file, 'Deferred', false) % visible, every view built before it appears
@@ -55,6 +55,7 @@ classdef Tubebench < handle
         Cfg struct
         LastMeas = []
         LastRes = []
+        ReviewSavedTube = false  % operator selected the recorded fixture for Setup
         LastCfg = []            % configuration of LastMeas / LastRes: the one LastRes was computed with
                                 % (process), or the opened folder's config.json; written by Save measurement
         H struct = struct()     % UI handles
@@ -174,11 +175,10 @@ classdef Tubebench < handle
                 closeStart = onCleanup(@() delete(sw));     % also on an error
                 app.StartWin = sw;
             end
-            if ~isempty(cfgFile)
-                app.Cfg = tim.app.loadConfig(cfgFile);
-            else
-                app.Cfg = tim.app.defaultConfig();
+            if isempty(cfgFile)
+                cfgFile=fullfile(tim.app.projectRoot(),'config','sim_tit_v31.json');
             end
+            app.Cfg=tim.app.loadConfig(cfgFile);
             app.startStep('Building the control panel…', 0.06);
             app.buildCore();                  % step: Connection view
             app.startStep('Filling in the settings…', 0.62);
@@ -564,6 +564,10 @@ classdef Tubebench < handle
             moving = find(from ~= to & to > 0);
             moving = moving(isgraphics(M.micGroup(moving)));
             if isempty(moving), app.CalDrawn = to; return; end
+            if M.isTitAssembly
+                app.moveTitAssemblies(M,from,to,moving);
+                return
+            end
             r = M.swapRadius;
             % time based (a uifigure frame takes 0.1-0.2 s): fixed duration
             T = 1.2; t0 = tic; last = false;
@@ -597,6 +601,39 @@ classdef Tubebench < handle
             % TEST ONLY: calls TestHook at a fixed point of an action (a Stop
             % pressed exactly there, deterministically); nothing when it is empty
             if ~isempty(app.TestHook), app.TestHook(point); end
+        end
+
+        function moveTitAssemblies(app,M,from,to,moving)
+            motion=tim.gui.titMarkMotion(app.H.axCalSetup,M,from,to,moving);
+            app.H.calPaths=[motion.trail,motion.arrow];
+            k=1;
+            % Slow UIAxes may take longer than a bend to redraw. Keep at
+            % least one interior pose in each physical bend, even then.
+            n=motion.plan.intervals;
+            joins=1+n*motion.plan.joins(:,motion.plan.length>0);
+            first=floor(joins([1 3],:))+1;
+            last=ceil(joins([2 4],:))-1;
+            midpoint=round((first+last)/2);
+            maxStep=max(1,round(motion.fps/8));
+            anchor=1;
+            while true
+                tim.gui.drawTitMarkPose(M,motion,k);
+                drawnow;
+                if ~isempty(app.TestHook), app.testPoint(sprintf('tit-pose-%03d',k)); end
+                if k==numel(motion.s), break; end
+                if k==1, timer=tic; end  % allow the initial scene to finish painting
+                pause(max(0,(k+1-anchor)/motion.fps-toc(timer)));
+                due=anchor+floor(toc(timer)*motion.fps);
+                next=min(k+maxStep,max(k+1,due));
+                crossed=k<first & next>last & first<=last;
+                if any(crossed(:)), next=min(next,min(midpoint(crossed))); end
+                if due>next
+                    anchor=next; timer=tic;
+                end
+                k=min(numel(motion.s),next);
+            end
+            app.CalDrawn=to; drawnow;
+            if ~isempty(app.TestHook), app.testPoint('tit-seated'); end
         end
 
         function setBuildingFlag(app, p)
@@ -676,6 +713,8 @@ classdef Tubebench < handle
                 'MenuSelectedFcn', @(~, ~) app.onCombine());
             h.mLoadCfg = uimenu(m, 'Text', 'Load configuration…', 'Separator', 'on', ...
                 'MenuSelectedFcn', @(~, ~) app.onLoadConfig());
+            h.mTit31 = uimenu(m, 'Text', 'Load simulation (TIT v3.1)', ...
+                'MenuSelectedFcn', @(~, ~) app.onLoadConfig(fullfile(tim.app.projectRoot(), 'config', 'sim_tit_v31.json')));
             h.mSaveCfg = uimenu(m, 'Text', 'Save configuration…', 'MenuSelectedFcn', @(~, ~) app.onSaveConfig());
             h.mExit = uimenu(m, 'Text', 'Exit', 'Separator', 'on', 'MenuSelectedFcn', @(~, ~) tim.gui.closeApp(app.Fig, app));
             m = uimenu(app.Fig, 'Text', 'Help');
@@ -1787,6 +1826,11 @@ classdef Tubebench < handle
         %% ----------------------------------------------------------- state
         function refreshFromCfg(app)
             c = app.Cfg; h = app.H;
+            if strcmp(c.tubeDrawing.model, 'TIT v3.1')
+                set(h.mode, 'Items', {'Simulation'}, 'ItemsData', {'simulation'});
+            else
+                set(h.mode, 'Items', {'Simulation', 'Hardware'}, 'ItemsData', {'simulation', 'hardware'});
+            end
             h.mode.Value = c.mode;
             if any(strcmp(c.excitation.mode, h.exMode.ItemsData))
                 h.exMode.Value = c.excitation.mode;
@@ -2415,7 +2459,12 @@ classdef Tubebench < handle
             end
             app.H.tubeInfo.Text = '';
             app.Pages.tube.setSummary(app.geometrySummary(geom, air, lim, known));
-            tim.gui.drawTube3D(app.H.axTube3D, geom, app.drawingDims(), app.homeMapping(), ...
+            td=app.drawingDims();
+            if app.Opened && app.ReviewSavedTube && ~isempty(app.LastCfg) && ...
+                    sameTube(geom,env,app.LastCfg.geometry,env)
+                td=app.LastCfg.tubeDrawing;
+            end
+            tim.gui.drawTube3D(app.H.axTube3D, geom, td, app.homeMapping(), ...
                 struct('section', app.H.secChk.Value, 'dimensions', app.H.dimChk.Value, ...
                 'termination', app.shownTermination()));
         end
@@ -2834,7 +2883,7 @@ classdef Tubebench < handle
             end
             h = app.H; P = tim.gui.palette();
             ctl = [app.inputControls(), {h.connect, h.disconnect, h.start, h.background, h.loadCal, h.runCal, ...
-                h.save, h.reprocess, h.mOpenMeas, h.mCombine, h.mLoadCfg, h.mSaveCfg}, num2cell(h.mHelp)];
+                h.save, h.reprocess, h.mOpenMeas, h.mCombine, h.mLoadCfg, h.mTit31, h.mSaveCfg}, num2cell(h.mHelp)];
             if tf
                 app.Busy = true; app.BusyWhat = what;
                 for i = 1:numel(ctl), ctl{i}.Enable = 'off'; end
@@ -3208,7 +3257,7 @@ classdef Tubebench < handle
             app.log('Configuration saved to %s', fullfile(p, f));
         end
 
-        function onLoadConfig(app)
+        function onLoadConfig(app, file)
             if ~app.confirmDiscard('Load a configuration'), return; end
             if ~isempty(app.Session)
                 sel = app.ask(['Loading a configuration disconnects the instruments (mode, microphones and ' ...
@@ -3216,9 +3265,12 @@ classdef Tubebench < handle
                     {'Disconnect and load', 'Cancel'}, 2, 2, 'question');
                 if ~strcmp(sel, 'Disconnect and load'), return; end
             end
-            [f, p] = tim.gui.fileDialog('open', app.Fig, '*.json', 'Configuration', fullfile(tim.app.projectRoot(), 'config'));
-            if isequal(f, 0), return; end
-            app.run(@() app.doLoadConfig(fullfile(p, f)), 'loading the configuration');
+            if nargin < 2
+                [f, p] = tim.gui.fileDialog('open', app.Fig, '*.json', 'Configuration', fullfile(tim.app.projectRoot(), 'config'));
+                if isequal(f, 0), return; end
+                file = fullfile(p, f);
+            end
+            app.run(@() app.doLoadConfig(file), 'loading the configuration');
         end
         function doLoadConfig(app, file)
             cfg = tim.app.loadConfig(file);
@@ -3229,7 +3281,9 @@ classdef Tubebench < handle
                 app.log('Disconnected: a new configuration was loaded - press Connect again.');
             end
             app.Cfg = cfg; app.LastCheck = '';
+            app.CalStep = 0; app.CalDirty = true;
             app.LastMeas = []; app.LastRes = []; app.LastCfg = []; app.Saved = true; app.Opened = false;
+            app.LastLoads = []; app.LastTM = [];
             app.ReprocessMics = [];
             app.refreshFromCfg();
             app.refreshViews();
@@ -3273,6 +3327,7 @@ classdef Tubebench < handle
                 R = load(fullfile(folder, 'result.mat'), 'res');
                 if isfield(R, 'res'), res = R.res; end
             end
+            app.ReviewSavedTube=false;
             saved = [];                  % configuration at the save = set-up of the saved results
             if isfile(fullfile(folder, 'config.json'))
                 try, saved = tim.app.loadConfig(fullfile(folder, 'config.json')); catch, end
@@ -3301,7 +3356,9 @@ classdef Tubebench < handle
             % tube set-up of the saved results vs. the IMPEDANCE TUBE fields
             if ~isempty(saved)
                 [g, e, msgs] = app.readTube();
-                if ~isempty(msgs) || ~sameTube(g, e, saved.geometry, saved.environment)
+                same=isempty(msgs) && sameTube(g,e,saved.geometry,saved.environment);
+                app.ReviewSavedTube=same && ~isequal(useSavedTube,false);
+                if ~same
                     txt = tubeText(saved.geometry, saved.environment);
                     use = useSavedTube;
                     if ~islogical(use)
@@ -3312,6 +3369,7 @@ classdef Tubebench < handle
                         use = strcmp(sel, 'Use the saved set-up');
                     end
                     if use
+                        app.ReviewSavedTube=true;
                         app.tubeToUi(saved.geometry, saved.environment);
                         app.onTubeChanged();
                         app.log('IMPEDANCE TUBE fields set to the saved set-up: %s.', txt);
@@ -3850,6 +3908,9 @@ classdef Tubebench < handle
             secTxt = '';
             if isscalar(dSec) && isfinite(dSec) && dSec > 0, secTxt = sprintf('%g mm ', round(1e3 * dSec, 3)); end
             keys = {'prep'}; labels = {sprintf('Prepare: empty %sspecimen section', secTxt)};
+            if strcmp(c.tubeDrawing.model, 'TIT v3.1')
+                labels{1} = 'Prepare: mount TIT-PT-012 through coupler';
+            end
             for k = setdiff(1:4, ref)
                 keys{end + 1} = sprintf('ch%d_I', k); %#ok<AGROW>
                 labels{end + 1} = sprintf('ch%d  configuration I   (ch%d in M%d, ch%d in M%d)', k, ref, ab(1), k, ab(2)); %#ok<AGROW>
@@ -3920,6 +3981,9 @@ classdef Tubebench < handle
             key = app.CalKeys{min(app.CalStep, end)};
             stepText = tim.app.msg(app.Cfg.ui.language, 'calStepHeader', app.CalStep, app.CalSteps);
             from = app.CalMap;
+            if strcmp(key, 'mount') && strcmp(app.Cfg.tubeDrawing.model, 'TIT v3.1')
+                app.CalDirty = true;       % return from the through coupler to the specimen
+            end
             app.drawCalSetup(mapping, msg, stepText, from);
             app.showTab(app.H.calTab);
             app.CalList.set(key, 'run', 'operator: place the microphones as shown');
@@ -3991,6 +4055,9 @@ classdef Tubebench < handle
                     else
                         app.CalList.set(key, 'warn', k.text);
                     end
+                    if strcmp(app.Cfg.tubeDrawing.model,'TIT v3.1') && ~isempty(app.TestHook)
+                        drawnow; app.testPoint('tit-empty-verdict');
+                    end
             end
         end
 
@@ -3998,8 +4065,13 @@ classdef Tubebench < handle
             % 3D model of the tube in its calibration state (Tube setup model)
             [geom, ~, msgs] = app.readTube();
             if ~isempty(msgs), geom = app.Cfg.geometry; end
-            M = tim.gui.drawTube3D(app.H.axCalSetup, geom, app.drawingDims(), mapping, ...
-                struct('mode', 'calibration', 'section', true, ...
+            td = app.drawingDims();
+            mounted = app.CalSteps > 0 && app.CalStep == app.CalSteps;
+            if strcmp(td.model, 'TIT v3.1') && ~mounted
+                geom = tim.app.throughGeometry(geom, td.specimenSectionLength);
+            end
+            M = tim.gui.drawTube3D(app.H.axCalSetup, geom, td, mapping, ...
+                struct('mode', 'calibration', 'section', true, 'specimenMounted', mounted, ...
                 'highlightPorts', app.Cfg.calibration.positions, 'micLabels', {app.calMicLabels()}));
             app.H.cal3D = M; app.H.calHi = M.glow; app.H.calPaths = gobjects(0);
             app.CalDrawn = mapping; app.CalDirty = false; app.CalDrawCount = app.CalDrawCount + 1;
@@ -4010,6 +4082,17 @@ classdef Tubebench < handle
             ab = app.Cfg.calibration.positions;
             % (HTML label: step in bold, the explanation of the drawing small and grey)
             note = @(s) ['<br><span style="color:#5f6368;font-size:11px">' htmlText(s) '</span>'];
+            if strcmp(app.Cfg.tubeDrawing.model,'TIT v3.1')
+                app.Pages.cal.Description.Text = 'Switching calibration with the empty coupler. Each 4957 moves with its PT-070 holder.';
+                if isempty(mapping)
+                    app.H.calText.Text='Press Run switching calibration. The metal port seats and U3/D3 plugs stay in the tube.';
+                else
+                    app.H.calText.Text=['<b>' htmlText(stepText) ':</b>&nbsp; ' htmlText(msg), ...
+                        note('M1–M4 identify the microphones. Each ID and rounded trail match its holder band.')];
+                end
+                app.fitCalBar();
+                return
+            end
             if isempty(mapping)
                 app.H.calText.Text = [htmlText(sprintf(['Press "Run switching calibration…": every step shows here which ' ...
                     'microphone goes into which port. Calibration ports M%d (a) and M%d (b) glow yellow.'], ab(1), ab(2))), ...
@@ -4460,7 +4543,26 @@ classdef Tubebench < handle
             if ~app.isBuilt('twoload'), return; end
             [geom, ~, msgs] = app.readTube();
             if ~isempty(msgs), geom = app.Cfg.geometry; end
-            M = tim.gui.drawTube3D(app.H.axTw3D, geom, app.drawingDims(), app.homeMapping(), ...
+            td=app.drawingDims(); mapping=app.homeMapping();
+            if app.Opened && ~isempty(app.LastLoads)
+                j=find(strcmp({app.LastLoads.role},app.H.twShow.Value),1);
+                if isempty(j), j=1; end
+                saved=app.LastLoads(j);
+                if isempty(saved.cfg) || ~isfile(fullfile(saved.folder,'config.json'))
+                    ax=app.H.axTw3D; cla(ax); ax.Visible='off';
+                    text(ax,.5,.5,'No fixture configuration saved for this load.', ...
+                        'Units','normalized','HorizontalAlignment','center','Tag','unknownRecordedFixture');
+                    app.H.tw3D=[]; app.H.twHi=gobjects(0); return
+                else
+                    geom=saved.cfg.geometry; td=saved.cfg.tubeDrawing;
+                    mapping=zeros(1,4); mapping([saved.cfg.mics.channel])=[saved.cfg.mics.position];
+                    if ~isempty(saved.load), load=saved.load;
+                    elseif strcmp(saved.role,'B'), load=saved.cfg.measurement.loadB;
+                    else, load=saved.cfg.measurement.loadA;
+                    end
+                end
+            end
+            M = tim.gui.drawTube3D(app.H.axTw3D, geom, td, mapping, ...
                 struct('termination', load, 'highlightTermination', highlight, 'section', true, 'dimensions', false));
             app.H.tw3D = M; app.H.twHi = M.glow;
         end
@@ -4483,6 +4585,7 @@ classdef Tubebench < handle
                 app.H.twShow.ItemsData = {L.role};
                 app.H.twShow.Value = L(i).role;
                 app.H.twShow.Enable = matlab.lang.OnOffSwitchState(numel(L) > 1);
+                if app.Opened, app.drawTwModel(app.Cfg.measurement.loadA,false); end
             end
             app.refreshViews();
         end
@@ -4546,6 +4649,7 @@ classdef Tubebench < handle
         function doOpenTwoLoad(app, folder)
             % a pair folder (tim.app.saveTwoLoad): its loads with their saved results
             % and the saved transfer matrix; Reprocess reprocesses every load
+            app.ReviewSavedTube=false;
             p = tim.app.loadTwoLoad(folder);
             for w = reshape(p.warnings, 1, []), app.log('Warning: %s.', w{1}); end
             L = struct('role', {}, 'load', {}, 'meas', {}, 'res', {}, 'folder', {}, 'cfg', {});

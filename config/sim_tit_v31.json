@@ -1,0 +1,52 @@
+{
+  "formatVersion": 2,
+  "mode": "simulation",
+  "geometry": {
+    "diameter": 0.029,
+    "micPositions": [-0.0882, -0.0682, 0.1982, 0.2182],
+    "spacingUp": 0.020,
+    "spacingDown": 0.020,
+    "xFront": 0,
+    "xRear": 0.130,
+    "note": "TIT v3.1 assembled CAD, nominal dimensions. M1..M4 = U2/U1/D1/D2. Each side has ports 50/70/100 mm from its body face, 18.2 mm from the specimen face to that body face."
+  },
+  "tubeDrawing": {
+    "model": "TIT v3.1",
+    "bodyDiameter": 0.076,
+    "outerDiameter": 0.076,
+    "flangeThickness": 0.018,
+    "upstreamLength": 0.11756,
+    "downstreamTubeEnd": 0.101,
+    "downstreamLength": 0.401,
+    "endCapThickness": 0.010,
+    "speakerHousingDiameter": 0.117,
+    "speakerHousingLength": 0.271,
+    "speakerCavityDiameter": 0.096,
+    "holderDiameter": 0.019,
+    "holderHeight": 0.0265,
+    "micRecess": 0.0003,
+    "micLength": 0.0346,
+    "portDiameter": 0.018,
+    "absorberLength": 0.300,
+    "specimenSectionLength": 0.036,
+    "source": "TIT v3.1, assembly and design study 75. One-piece TIT-PT-041 cartridge. All dimensions nominal."
+  },
+  "excitation": {
+    "sweep": {"fStart": 80, "fStop": 5500, "duration": 3, "repetitions": 2}
+  },
+  "analysis": {"bandMode": "fixed", "fMin": 200, "fMax": 4500, "df": 2},
+  "measurement": {"loadB": {"kind": "rigid", "place": "joint"}},
+  "calibration": {"positions": [1, 2], "repeatConfigI": false, "verifyEmptySection": true},
+  "simulation": {
+    "Geometry": {
+      "diameter": 0.029,
+      "micPositions": [-0.0882, -0.0682, 0.1982, 0.2182],
+      "spacingUp": 0.020,
+      "spacingDown": 0.020,
+      "xFront": 0,
+      "xRear": 0.130
+    },
+    "Sample": {"type": "porous", "sigma": 12000},
+    "Termination": {"R": 0.03, "x": 0.3192}
+  }
+}

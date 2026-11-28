@@ -113,6 +113,18 @@ if opts.section, S.phi = [-pi / 2, pi / 2]; else, S.phi = [0, 2 * pi]; end
 metal = [0.80 0.82 0.85];
 portGaps = [x(:) - rHo * 0.75, x(:) + rHo * 0.75];  % holder spigots replace the wall here
 
+tk = ''; atJoint = false;
+if ~isempty(opts.termination)
+    tk = char(opts.termination.kind); atJoint = strcmp(char(opts.termination.place), 'joint');
+end
+xEnd = xT; if atJoint, xEnd = xJ; end
+la = mm(td.absorberLength); laGiven = isscalar(la) && isfinite(la) && la > 0;
+tit = isfield(td, 'model') && strcmp(td.model, 'TIT v3.1');
+if tit
+    if isempty(tk), tk = 'absorber'; end
+    xH0 = x(2) + 50 - mm(td.speakerHousingLength);
+    S = titAssembly(S, x, xF, xR, xS, xJ, xT, td, rb, rB, rH, xH0, tk, atJoint, cal && ~opts.specimenMounted, C);
+else
 % upstream tube: flange in the loudspeaker housing, body, joint flange
 S = shell(S, xS, xS + tSF, rb, rSF, metal, [], 'tube');
 S = shell(S, xS + tSF, xF - tf, rb, rB, metal, portGaps(1:2, :), 'tube');
@@ -157,17 +169,11 @@ end
 S = shell(S, xR, xR + tf, rb, ro, metal, [], 'tube');
 S = shell(S, xR + tf, xJ - tf, rb, rB, metal, portGaps(3:4, :), 'tube');
 S = shell(S, max(xJ - tf, xR + tf), xJ, rb, ro, metal, [], 'tube');
-tk = ''; atJoint = false;
-if ~isempty(opts.termination)
-    tk = char(opts.termination.kind); atJoint = strcmp(char(opts.termination.place), 'joint');
-end
-xEnd = xT; if atJoint, xEnd = xJ; end               % termination face
 if ~atJoint, S = shell(S, xJ, xT, rb, ro, metal, [], 'tube'); end
 if ~strcmp(tk, 'open')
     S = solid(S, xEnd, xEnd + tc, ro, metal, 'endCap');
     annulus(S, xEnd - 0.05, 0, rb, [0.55 0.57 0.60], 'termination');   % termination face
 end
-la = mm(td.absorberLength); laGiven = isscalar(la) && isfinite(la) && la > 0;
 if (cal || strcmp(tk, 'absorber')) && ~laGiven
     la = mm(opts.absorberLength);
     if ~(isscalar(la) && isfinite(la) && la > 0), la = xT - xJ; end   % schematic: the extension tube
@@ -186,28 +192,60 @@ bolts(S, xF - tf, -1, rbc, ang); bolts(S, xR + tf, +1, rbc, ang);
 bolts(S, xJ - tf, -1, rbc, ang);
 if ~strcmp(tk, 'open'), bolts(S, xEnd + tc, +1, rbc, ang); end
 housingBolts(S, xS + tSF, (rSF + rH) / 2 - 2.5, (0:3) * pi / 2);
+end
 % microphone holders, microphones (coloured by the DAQ channel in the port), cables;
 % each channel's microphone + label in its own hgtransform (moved without redraw)
 out.micGroup = gobjects(1, 4); out.micLabel = gobjects(1, 4); out.micX0 = nan(1, 4);
 out.portLabel = gobjects(1, 4); out.labelSide = [-1 1 -1 1]; out.labelGap = 6;
+out.isTitAssembly = tit;
+out.isTitCalibration = tit && cal;
 zTop = 0;
 for p = 1:4
     c = find(mapping == p, 1);
     col = [0.5 0.5 0.5]; if ~isempty(c), col = P.ch(c, :); end
-    S = holder(S, x(p), rb, rB, rHo, hHo, rM, metal);
-    [zc, hm] = microphone(S, x(p), rM, zTip, lM, col, sprintf('mic%d', p));
+    if ~tit
+        S = holder(S, x(p), rb, rB, rHo, hHo, rM, metal);
+    end
+    if tit && isempty(c)
+        zc = zTip + lM + 36.4;
+        hm = gobjects(1,0);
+    else
+        [zc, hm] = microphone(S, x(p), rM, zTip, lM, col, sprintf('mic%d', p), ~tit);
+        if tit, hm = [hm, titHolder(S, x(p), rb, lM)]; end
+        if tit
+            % An identification stripe on the grip, following the whole assembly.
+            phi=linspace(0,pi,41); if ~S.section, phi=linspace(0,2*pi,81); end
+            hm(end+1)=surf(ax,x(p)+9.52*ones(2,1)*cos(phi),9.52*ones(2,1)*sin(phi), ...
+                [51;57]*ones(size(phi)), 'FaceColor',col,'FaceLighting','none','EdgeColor','none','Tag','holderID');
+            if S.section
+                for side=[-1 1]
+                    hm(end+1)=patch(ax,x(p)+side*[3.77 9.5 9.5 3.77],-.04*ones(1,4), ...
+                        [51 51 57 57],col,'FaceLighting','none','EdgeColor','none','Tag','holderID');
+                end
+            end
+        end
+    end
     zTop = max(zTop, zc);
-    if cal       % port name fixed below the tube; the channel label moves with the microphone
+    if cal || tit       % port name fixed below the tube; the channel label moves with the microphone
         pl = sprintf('M%d', p); k = find(hiP == p, 1);
         if ~isempty(k), pl = sprintf('M%d (%c)', p, 'a' + k - 1); end
+        if tit
+            ids = {'U2','U1','D1','D2'};
+            pl = {pl, ids{p}};
+            if cal, pl = sprintf('M%d',p); end
+        end
         % neighbouring ports are only s apart: the labels of a pair point away
         % from each other (M1 / M3 to the left, M2 / M4 to the right) so they
         % never overlap, however small the drawing is
         sp = out.labelSide(p); hp = {'right', 'left'};
-        out.portLabel(p) = text(ax, x(p) - sp * 2, 0, -rB - 3, pl, 'HorizontalAlignment', hp{(sp > 0) + 1}, ...
+        portZ = -rB - 3;
+        if tit, portZ = -112; end
+        out.portLabel(p) = text(ax, x(p) - sp * 2, 0, portZ, pl, 'HorizontalAlignment', hp{(sp > 0) + 1}, ...
             'VerticalAlignment', 'top', 'FontWeight', 'bold', 'FontSize', C.fs, 'Color', C.text, ...
             'Tag', sprintf('portLabel%d', p));
-        if isempty(c)
+        if isempty(c) && tit
+            lbl = 'empty';
+        elseif isempty(c)
             lbl = 'plug';
         elseif numel(opts.micLabels) >= c && ~isempty(opts.micLabels{c})
             lbl = opts.micLabels{c};
@@ -215,7 +253,12 @@ for p = 1:4
             lbl = sprintf('ch%d', c);
         end
         s = out.labelSide(p); ha = {'right', 'left'};
-        ht = text(ax, x(p) + s * out.labelGap, 0, zTip + lM + 10, lbl, 'Color', col, 'FontWeight', 'bold', ...
+        labelZ = zTip + lM + 10;
+        if tit
+            labelZ = zc + 7;
+            if iscell(lbl), lbl = lbl{1}; end    % serials are listed in Setup > Connection
+        end
+        ht = text(ax, x(p) + s * out.labelGap, 0, labelZ, lbl, 'Color', col, 'FontWeight', 'bold', ...
             'FontSize', C.fs, 'HorizontalAlignment', ha{(s > 0) + 1}, 'VerticalAlignment', 'middle', 'Tag', 'chLabel');
     else         % Tube setup: port name and channel right of the plug (the cable bends away)
         lbl = sprintf('M%d', p); if ~isempty(c), lbl = {sprintf('M%d', p), sprintf('ch%d', c)}; end
@@ -230,9 +273,18 @@ for p = 1:4
 end
 out.glow = gobjects(0);
 for p = hiP
-    out.glow = [out.glow, portGlow(ax, x(p), rHo + 2.5, rB - 2, rB + hHo + 12, rM + 1)];
+    if tit
+        % A marking on the fixed counterbore floor; the 18 mm aperture stays open.
+        out.glow = [out.glow, portGlow(ax, x(p), 9.85, 34.03, 34.12, 9.05)];
+        a=linspace(0,2*pi,65);
+        line(ax,x(p)+9.5*cos(a),9.5*sin(a),34.15*ones(size(a)), ...
+            'Color',[.79 .51 .04],'LineWidth',1,'Tag','fixedCalibrationSeat');
+    else
+        out.glow = [out.glow, portGlow(ax, x(p), rHo + 2.5, rB - 2, rB + hHo + 12, rM + 1)];
+    end
 end
 out.portX = x; out.mapping = mapping;
+out.assemblyHeight = zTop - rb;
 out.zHandle = zTip + lM + 18;                        % plug top
 out.lift = (zTop - zTip + 4) + 10 * (0:3);           % the first lift clears every microphone and cable; +10 mm per further mover (they also move apart in depth)
 out.swapRadius = swapRadius(x, out.lift(1), max(rM, 3.6), rB + hHo - zTip);   % (3.6 mm: plug, see microphone)
@@ -252,7 +304,9 @@ end
 xl = [xH0 - 20, xT + tc + 20];                       % x limits of the drawing
 T = drawScale(ax, xl);                               % screen scale for the label layout
 % left-aligned on the housing back: stays inside the drawing, above the tube
-text(ax, xH0, 0, rH + 6, 'loudspeaker (large end)', 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom', ...
+speakerText = 'loudspeaker (large end)';
+if tit, speakerText = 'TIT v3.1'; end
+text(ax, xH0, 0, rH + 6, speakerText, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom', ...
     'FontSize', C.fs, 'Color', C.text, 'Tag', 'speakerLabel');
 absTxt = '(absorber schematic)'; if laGiven, absTxt = sprintf('absorber %g mm', round(la, 3)); end
 switch [tk '|' char(string(atJoint))]
@@ -272,6 +326,9 @@ switch [tk '|' char(string(atJoint))]
             tl = {'termination', '(absorber side)'};
         end
 end
+if tit && strcmp(tk, 'absorber')
+    tl = {'Absorbing cartridge','TIT-PT-041  ·  300 mm'};
+end
 if atJoint
     % in the space of the removed extension tube, at the height of the tube
     text(ax, xEnd + tc + 10, 0, 0, tl, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'middle', ...
@@ -286,11 +343,13 @@ if opts.highlightTermination        % the termination the operator changes now (
 end
 zDimTop = zTop;
 zDimBottom = min(-rH, -ro - 5 - 2 * rowHeight(C.fs, T));   % two-line specimen / empty-section label
+if tit, zDimBottom = min(zDimBottom, -118 - 2*rowHeight(C.fs,T)); end
 if opts.dimensions
     if known, f = @(v) sprintf('%g mm', round(v, 3)); else, f = @(v) '? (enter)'; end
     % chain dimension on ONE line above the microphones; every extension line
     % ends just above it, so it never crosses a value
     z1 = zTop + 14;
+    if tit, z1 = z1 + rowHeight(C.fs,T); end
     for xx = x, line3(ax, [xx xx], [zTop + 3, z1 + 1.2], C.ext, 0.5, 'dimExt'); end
     for xx = unique([xF xR]), line3(ax, [xx xx], [ro + 2, z1 + 1.2], C.ext, 0.5, 'dimExt'); end
     D = struct('xa', {x(1), x(3), x(2), xR, xF}, 'xb', {x(2), x(4), xF, x(3), xR}, ...
@@ -302,6 +361,7 @@ if opts.dimensions
     % overall lengths (drawing values from the CAD assembly) below the tube,
     % values under their lines (white background), clear of the housing
     zb = -ro - 10; r2 = rowHeight(C.fs2, T);
+    if tit, zb = zDimBottom - 5; end
     line3(ax, [xS xS], [-rb - 1, zb - 1], C.ext, 0.5, 'dimExt');
     for xx = x([1 4]), line3(ax, [xx xx], [-rB - 1.5, zb - 1], C.ext, 0.5, 'dimExt'); end
     line3(ax, [xEnd xEnd], [-ro - 1.5, zb - 1], C.ext, 0.5, 'dimExt');
@@ -320,6 +380,24 @@ if opts.dimensions
         zDimBottom = min(zDimBottom, zb - 1.5 - 2 * r2);
     end
 end
+if tit
+    channels=find(isgraphics(out.micGroup));
+    delete(out.portLabel(isgraphics(out.portLabel)));
+    out.portLabel=gobjects(1,0);
+    for c=channels
+        h=out.micLabel(c); h.Parent=ax;
+        set(h,'String',sprintf('M%d',c),'Color',.69*P.ch(c,:), ...
+            'FontSize',18,'FontWeight','bold','BackgroundColor','white','Margin',1,'Tag','micID','UserData',c, ...
+            'HorizontalAlignment','center','VerticalAlignment','bottom','Interpreter','none');
+    end
+    if cal
+        labels=findobj(ax,'Type','text');
+        delete(labels(~ismember(labels,out.micLabel(channels))));
+    else
+        delete(findobj(ax,'Tag','plugLabel'));
+    end
+    tim.gui.placeTitMicIDs(out,channels,out.micX0(channels),zeros(size(channels)));
+end
 hold(ax, 'off');
 
 % ---------------------------------------------------------------- axes, light, view
@@ -327,9 +405,14 @@ axis(ax, 'equal');
 ax.XLim = xl;
 ax.YLim = [-rH - 5, max(rH, 70) + 5];
 if cal
-    ax.ZLim = [zDimBottom - 8, zTop + out.lift(end) + 8];
+    maxLift = out.lift(end);
+    if tit, maxLift = 2 * (out.assemblyHeight + 27); end
+    ax.ZLim = [zDimBottom - 8, zTop + maxLift + 20];
 else
     ax.ZLim = [min(-ro - 42, zDimBottom) - 8, max(zTop + 24, zDimTop + 8)];
+end
+if tit && cal
+    ax.YLim=[-90 90]; ax.ZLim=[-181 307];
 end
 ax.Visible = 'off'; ax.Projection = 'orthographic';
 delete(findobj(ax, 'Type', 'light'));
@@ -339,17 +422,110 @@ ax.UserData = struct('tube3D', true);
 if keepView
     ax.View = oldView;
 elseif strcmp(opts.view, 'keep')
-    setView(ax, 'default');
+    if tit, setView(ax,[-9 12]); else, setView(ax,'default'); end
 else
     setView(ax, opts.view);
 end
 end
 
 % ====================================================================== parts
+function S = titAssembly(S, x, xF, xR, xS, xJ, xT, td, rb, rB, rH, xH0, tk, atJoint, cal, C)
+% Nominal axial section of TIT v3.1 (study 75); dimensions here are mm.
+% xJ is the acoustic land, 4 mm inside the section. xT is the cap's inner face.
+body = [0.43 0.48 0.53]; adapter = [0.58 0.64 0.68];
+cartridge = [0.28 0.32 0.35]; grip = [0.29 0.32 0.36];
+up = x(2) + 50; down = x(3) - 50;          % specimen-side faces of the bodies
+plugX = [up - 100, down + 100];
+
+neck = up - 124.5; can = up - 174;
+rCav = 1e3 * td.speakerCavityDiameter / 2;
+S = portedBody(S, neck, up, rb, rB, [x(1:2) plugX(1)], body, 'sourceNeck');
+S = solid(S, xH0, up - 256, rH, cartridge, 'sourceCover');
+S = shell(S, up - 256, xS, rCav, rH, body, [], 'sourceCan');
+S = shell(S, xS, can, rb, rH, body, [], 'sourceCan');
+loudspeaker(S, xS, rCav);
+rev(S.ax, can, neck, [rH rB], S.phi, body, 0.2, 'sourceCone');
+rev(S.ax, can, neck, rb, S.phi, adapter, 0.05, 'sourceCone');
+if S.section
+    for side = [-1 1]
+        patch(S.ax, [can neck neck can], zeros(1,4), side*[rb rb rB rH], ...
+            adapter, 'EdgeColor', body, 'Tag', 'sourceCone');
+    end
+end
+if cal
+    S = shell(S, up, down, rb, 50.5, adapter, [], 'throughCoupler');
+    text(S.ax, (xF+xR)/2, 0, 58, {'Empty coupler','36 mm'}, ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', C.fs, 'Tag', 'emptyLabel');
+else
+    S = shell(S, up, xF, rb, 50.5, adapter, [], 'specimenAdapter');
+    S = shell(S, xR, down, rb, 50.5, adapter, [], 'specimenAdapter');
+    flange = min(9, (xR-xF)/2);
+    S = shell(S, xF, xF+flange, rb, 32.5, adapter, [], 'specimenSection');
+    S = shell(S, xF+flange, xR-flange, rb, 60, C.spec, [], 'specimenSection');
+    S = shell(S, xR-flange, xR, rb, 32.5, adapter, [], 'specimenSection');
+    S = specimenSolid(S, xF, xR, rb-0.05, C, -0.03);
+end
+S = portedBody(S, down, xJ+4, rb, rB, [x(3:4) plugX(2)], body, 'micSection');
+if ~atJoint
+    S = shell(S, xJ+4, xJ+22.2, rb, 50.5, cartridge, [], 'cartridge');
+    S = shell(S, xJ+22.2, xT-20, rb, 24.5, cartridge, [], 'cartridge');
+    S = shell(S, xT-20, xT, rb, 27, cartridge, [], 'cartridge');
+    if strcmp(tk, 'absorber')
+        S = solid(S, xJ, xJ+0.5, rb-0.05, adapter, 'mesh');
+        S = solid(S, xJ+0.5, xT, rb-0.1, tim.gui.titFibreTexture(), 'absorber');
+        fibre=findobj(S.ax,'Tag','absorber','Type','surface');
+        set(fibre,'FaceLighting','none','SpecularStrength',0);
+    end
+    if ~strcmp(tk, 'open')
+        S = solid(S, xT, xT+1e3*td.endCapThickness, 27, cartridge, 'endCap');
+    end
+elseif strcmp(tk, 'rigid')
+    S = solid(S, xJ, xJ+4.2, rb, adapter, 'rigidLand');
+    S = solid(S, xJ+4.2, xJ+29.2, 50.5, cartridge, 'endCap');
+end
+% D grips the can. A, B and C grip the 76 mm bodies.
+centres = [up-227, up-24.75, down+24.75, down+175-24.75];
+radii = [rH rB rB rB];
+for i = 1:4
+    S = shell(S, centres(i)-11.85, centres(i)+11.85, radii(i), radii(i)+7, grip, [], 'supportCollar');
+    stand(S, centres(i), 23.7, radii(i), grip);
+end
+if ~atJoint
+    stand(S, centres(4)+250, 25, 24.5, grip);   % TIT-PT-083 below the cartridge
+end
+plugName = {'U3 plug', 'D3 plug'}; align = {'right', 'left'};
+for i = 1:2
+    xc = plugX(i);
+    vcyl(S.ax, xc, 8.95, rb, 34, adapter, 'fixedPlug');
+    vcyl(S.ax, xc, 9.5, 34, 64.5, adapter, 'fixedPlug');
+    text(S.ax, xc+12*(2*i-3), 0, 69, plugName{i}, 'HorizontalAlignment', align{i}, ...
+        'FontSize', C.fs2, 'Color', C.text, 'Tag', 'plugLabel');
+end
+end
+
+function stand(S, xc, width, radius, col)
+% Side profile of a support on its 35 x 165 x 12 mm base, axis 100 mm high.
+% The curved saddle leaves the sectioned bore visible in the normal view.
+t = linspace(pi, 2*pi, 25);
+if S.section, t = linspace(1.5*pi, 2*pi, 13); end
+y = radius * [cos(t(1)), 1, cos(t(end:-1:1))];
+z = [-88, -88, radius*sin(t(end:-1:1))];
+prism(S.ax, xc, width, y, z, col);
+prism(S.ax, xc, 35, [-82.5 82.5 82.5 -82.5], [-100 -100 -88 -88], col+0.08);
+end
+
+function prism(ax, centre, width, y, z, col)
+n = numel(y); yz = [y(:) z(:)];
+v = [(centre-width/2)*ones(n,1) yz; (centre+width/2)*ones(n,1) yz];
+patch(ax, 'Vertices', v, 'Faces', [1:n; n+(1:n)], 'FaceColor', col, 'EdgeColor', 'none', 'Tag', 'support');
+i = (1:n)'; j = [2:n 1]';
+patch(ax, 'Vertices', v, 'Faces', [i j j+n i+n], 'FaceColor', col, 'EdgeColor', 'none', 'Tag', 'support');
+end
+
 function o = fillOpts(o)
 d = struct('section', true, 'dimensions', true, 'view', 'keep', 'mode', 'setup', ...
     'highlightPorts', [], 'micLabels', {{}}, 'absorberLength', [],'termination', [], ...
-    'highlightTermination', false);
+    'highlightTermination', false, 'specimenMounted', false);
 for f = fieldnames(d).'
     if ~isfield(o, f{1}), o.(f{1}) = d.(f{1}); end
 end
@@ -514,7 +690,7 @@ for c0 = (ceil((a - z1) / sp) * sp):sp:(b - z0)
 end
 end
 
-function [zTop, h] = microphone(S, xc, r, z0, len, col, tag)
+function [zTop, h] = microphone(S, xc, r, z0, len, col, tag, showLead)
 % B&K 4957 (whole, not sectioned): grille, body, channel colour band,
 % SMB plug and cable bent away from the viewer; h = all graphics objects
 ax = S.ax;
@@ -525,11 +701,15 @@ h = [h, vcyl(ax, xc, r, z0 + len - 2, z0 + len, [0.82 0.83 0.85], tag)];
 zp = z0 + len;
 h = [h, vcyl(ax, xc, 3.45, zp, zp + 18, [0.12 0.12 0.13], [tag '_cable'])];   % SMB plug
 h = [h, vcyl(ax, xc, 3.6, zp + 3, zp + 7, col, [tag '_cable'])];
-Rb = 16; th = linspace(pi, pi / 2, 16).';
-path = [xc * ones(2, 1), [0; 0], [zp + 18; zp + 19]];
-path = [path; xc * ones(size(th)), Rb + Rb * cos(th), zp + 19 + Rb * sin(th)];
-path = [path; xc, Rb + 45, zp + 19 + Rb];
-h = [h, tubeAlong(ax, path, 1.4, [0.1 0.1 0.1], [tag '_cable'])];
+Rb = 16;
+if showLead
+    th = linspace(pi, pi / 2, 16).';
+    path = [xc * ones(2, 1), [0; 0], [zp + 18; zp + 19]];
+    path = [path; xc * ones(size(th)), Rb + Rb * cos(th), zp + 19 + Rb * sin(th)];
+    path = [path; xc, Rb + 45, zp + 19 + Rb];
+    h = [h, tubeAlong(ax, path, 1.4, [0.1 0.1 0.1], [tag '_lead'])];
+end
+% Keep the verified clearance envelope for the holder path in both views.
 zTop = zp + 19 + Rb + 1.4;
 end
 
@@ -776,4 +956,79 @@ ah = min(3, abs(zb - za) / 4);
 patch(ax, [x x - 1 x + 1], -0.1 * [1 1 1], [za za + ah za + ah], col, 'EdgeColor', 'none', 'Tag', 'dim_bore');
 patch(ax, [x x - 1 x + 1], -0.1 * [1 1 1], [zb zb - ah zb - ah], col, 'EdgeColor', 'none', 'Tag', 'dim_bore');
 text(ax, x + 3, -0.2, 0, label, 'FontSize', fs, 'Color', col, 'VerticalAlignment', 'middle', 'Tag', 'dim_bore');
+end
+
+function S = portedBody(S, x0, x1, rb, rB, ports, col, tag)
+% PT-001 / PT-060: three 18 mm holes open into the bore through one
+% 20 mm wide pocket. The 34 mm radius shoulder belongs to the metal body.
+ports=sort(ports(:)');
+cx=linspace(-1,1,33);
+x=unique([x0,x1,reshape(ports(:)+9*cx,1,[]),ports(1)+10*cx,ports(end)+10*cx])';
+d=min(abs(x-ports),[],2);
+hole=sqrt(max(0,9^2-d.^2));
+slotEnd=max([ports(1)-x,x-ports(end),zeros(size(x))],[],2);
+slot=sqrt(max(0,10^2-slotEnd.^2));
+seat=[.72 .76 .79];
+sides=1; if ~S.section, sides=[1 -1]; end
+for side=sides
+    for layer=1:2
+        if layer==1, r=rB; opening=slot; colour=col; else, r=rb; opening=hole; colour=[.90 .91 .93]; end
+        first=asin(opening/r);
+        a=first+(pi-first).*linspace(0,1,41);
+        surf(S.ax,repmat(x,1,size(a,2)),side*r*sin(a),r*cos(a),'FaceColor',colour,'EdgeColor','none','Tag',tag);
+    end
+    active=(x>=ports(1)-10 & x<=ports(end)+10);
+    xx=x(active); sh=slot(active); h=hole(active); X=[xx xx];
+    surf(S.ax,X,side*[h sh],34*ones(size(X)),'FaceColor',seat,'EdgeColor','none','Tag','seatFloor');
+    surf(S.ax,X,side*[sh sh],[34*ones(size(sh)),sqrt(rB^2-sh.^2)], ...
+        'FaceColor',col,'EdgeColor','none','Tag','pocketWall');
+    for xc=ports
+        a=linspace(0,pi,49); yy=side*9*sin(a); xx=xc+9*cos(a);
+        lip=sqrt(rb^2-yy.^2);
+        well=surf(S.ax,[xx;xx],[yy;yy],[lip;34*ones(size(a))], ...
+            'FaceColor',col,'EdgeColor','none','Tag','emptySeatWall');
+        if S.section
+            % In a section drawing leave air spaces pale. A dark inward
+            % cylindrical face otherwise reads visually as an inserted stem.
+            well.FaceColor=[.95 .968 .977]; well.FaceLighting='none';
+            line(S.ax,xx,yy,lip,'Color',[.67 .71 .72],'LineWidth',.6,'Tag','seatBoreEdge');
+        end
+        line(S.ax,xx,yy,34.02*ones(size(a)),'Color',[.33 .40 .42],'LineWidth',1,'Tag','seatRim');
+    end
+end
+annulus(S,x0,rb,rB,col,tag); annulus(S,x1,rb,rB,col,tag);
+if S.section
+    S=cutRect(S,x0,x1,rb,34,ports(:)+[-9 9]);
+    S=cutRect(S,x0,x1,34,rB,[ports(1)-10 ports(end)+10]);
+    S=cutRect(S,x0,x1,-rB,-rb,[]);
+end
+end
+
+function handles = titHolder(S, xc, rb, micLength)
+% Cross-section of PT-070. Both cut faces, seals and the entire profile
+% travel with the corresponding 4957 and cable.
+shoulder=34-rb; top=64.5-rb;
+outer=[8.95 0; 8.95 7; 7.8 7; 7.8 9.5; 8.95 9.5; 8.95 12; 7.8 12; 7.8 14.5; ...
+       8.95 14.5; 8.95 shoulder; 9.5 shoulder; 9.5 top-4.75; 8.5 top-4.75; ...
+       8.5 top-3.25; 9.5 top-3.25; 9.5 top-2.25; 8.5 top-2.25; 8.5 top-.75; 9.5 top-.75; 9.5 top];
+inner=[3.2 0; 3.2 .3; 3.55 .3; 3.55 2.8; 5 2.8; 5 5.3; 3.55 5.3; ...
+       3.55 .3+micLength; 3.75 .3+micLength; 3.75 top];
+profile=[outer;flipud(inner);outer(1,:)];
+phi=linspace(0,pi,41); if ~S.section, phi=linspace(0,2*pi,81); end
+handles=gobjects(1,0);
+handles(end+1)=surf(S.ax,xc+profile(:,1)*cos(phi),profile(:,1)*sin(phi), ...
+    repmat(rb+profile(:,2),1,numel(phi)),'FaceColor',[.12 .135 .15],'EdgeColor','none','AmbientStrength',.65,'Tag','PT070');
+if S.section
+    for side=[-1 1]
+        handles(end+1)=patch(S.ax,xc+side*profile(:,1),zeros(size(profile,1),1),rb+profile(:,2), ...
+            [.20 .22 .24],'EdgeColor',[.10 .11 .12],'LineWidth',.5,'Tag','PT070');
+    end
+end
+for seal=[8.25 13.25 4.05]
+    if seal==4.05, radii=[3.5 5]; else, radii=[7.8 9]; end
+    a=linspace(0,2*pi,13)'; radius=mean(radii)+diff(radii)/2*cos(a);
+    z=rb+seal+diff(radii)/2*sin(a);
+    handles(end+1)=surf(S.ax,xc+radius*cos(phi),radius*sin(phi),repmat(z,1,numel(phi)), ...
+        'FaceColor',[.06 .065 .07],'EdgeColor','none','Tag','holderSeal');
+end
 end

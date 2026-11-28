@@ -15,13 +15,49 @@ the **Formula** tab of the window.
    changes, so that the history keeps the measured geometry.
 3. Start the window:
    * double-click `start_tubebench.bat` (real instruments, `config\user_config.json`), or
-     `start_tubebench.bat sim` (virtual tube for practice, `config\sim_thin_screen.json`). It
+     `start_tubebench.bat sim` (TIT v3.1 simulation, `config\sim_tit_v31.json`). It
      starts MATLAB without its desktop (faster); a small MATLAB command window stays open behind
      the program, also after the program is closed: type `tubebench` there to open the program
      again, and `exit` (or close that window) to quit MATLAB;
    * or type `tubebench` / `tubebench sim` / `tubebench myconf.json` in MATLAB.
 
    For script-based use, run `start_here.m` section by section (section 11).
+
+### TIT v3.1 simulation
+
+Choose **File > Load simulation (TIT v3.1)**, or run `tubebench sim`. The aliases `simulation`, `virtual` and `tit31` select the same profile. The no-file GUI constructor `tim.gui.Tubebench()` uses it too.
+
+The no-argument application launcher `tubebench` reads `user_config.json`, falling back to `example_config.json` if it is missing. The supplied lab file identifies the 75 mm SIT fixture. The example has unmeasured positions. Switching a lab configuration to simulated instruments retains its own fixture; use the File menu to load the complete TIT profile.
+Use **Setup > Tube setup** to inspect the mounted specimen. Press **Connect**, then
+**Run switching calibration…** to watch the four channels change ports.
+
+The profile uses the nominal v3.1 assembly with the 29 mm bore. U and D denote the
+upstream and downstream bodies. On each body the port centres are 50, 70 and 100 mm
+from its specimen-side face. The installed 4957 microphones use the 20 mm pair.
+From the source towards the termination the four occupied seats are U2, U1, D1 and D2.
+U3 and D3 hold aluminium plugs. During switching the colour-matched M1–M4 labels
+identify the physical microphones and their acquisition channels. Each microphone
+travels with its complete PT-070 holder. The metal seats and the two plugs stay fixed.
+The gold outlines mark the two seats selected for switching calibration (U2 and U1
+in this preset). Each quarter-inch holder carries two outer S16 seals and one inner P7 seal.
+In CAD the fixed PT-073 plugs at U3 and D3 also carry two outer S16 seals each.
+The GUI shows the plugs in simplified form.
+
+The [default MATLAB Setup window](images/tit-v31-setup-native-window.png), Calibration and Measurement > Two loads
+share the TIT drawing. [The switching clip](images/tit-v31-switching.mp4) shows the
+last exchange and the return to measurement order. The pale layered texture represents
+the specified 3M Thinsulate fibrous fill in the absorbing load. The design leaves the
+grade open. The texture detail and colour are illustrative.
+
+The measurement setup has two 18 mm adapters and a 130 mm specimen. The simulation
+uses a porous material with an assumed flow resistivity of 12,000 Pa·s/m².
+For calibration the TIT-PT-012 through coupler takes the place of the specimen and both
+adapters. Test E uses the resulting 36 mm air path. The downstream body, its ports
+and the termination move together. The program restores the measurement setup when
+the calibration finishes or stops. The fitted one-piece TIT-PT-041 cartridge has a
+300 mm bore, a mesh at the inlet and a TIT-PT-042 cap. Its reflection coefficient of
+0.03 at the inlet is a simulation input. The drawing uses nominal dimensions and
+schematic hardware details.
 
 ## 2. The window
 
@@ -1502,7 +1538,7 @@ Simulated measurements are labelled "SIMULATED DATA" in `README.txt` and in the 
 stored separately in `data\simulation\` and `calibration\simulation\`, so they cannot be confused
 with real measurements and calibrations.
 
-**Practising without hardware**: `tubebench sim` (or
+**Practising without hardware**: `tubebench sim` opens the current TIT v3.1. To reproduce the earlier thin-screen example, `tubebench sim_thin_screen.json` (or
 `app = tim.gui.Tubebench('config/sim_thin_screen.json')`) opens the window on a virtual tube with a
 thin resistive screen (Z_t = 400 + jω·0.05 Pa·s/m). Press Connect, Run switching calibration…,
 then Start measurement. The Transfer impedance and Transmission loss views show the results.

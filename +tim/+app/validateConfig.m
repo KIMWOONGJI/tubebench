@@ -26,6 +26,9 @@ cfg = tim.app.migrateConfig(cfg);
 report = {};
 assert(any(strcmp(cfg.mode, {'simulation', 'hardware'})), 'tim:config:mode', ...
     'Operating mode (mode) must be "simulation" or "hardware".');
+if isfield(cfg, 'tubeDrawing') && isfield(cfg.tubeDrawing, 'model') && strcmp(cfg.tubeDrawing.model, 'TIT v3.1')
+    assert(strcmp(cfg.mode, 'simulation'), 'tim:config:mode', 'The TIT v3.1 profile requires simulation mode.');
+end
 assert(isscalar(cfg.generator.maxVpp) && cfg.generator.maxVpp > 0, 'tim:config:maxVpp', ...
     'Generator amplitude limit (generator.maxVpp) must be greater than 0.');
 if isfield(cfg.generator, 'allowUnconfirmedOff')

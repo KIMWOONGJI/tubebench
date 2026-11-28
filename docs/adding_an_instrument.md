@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| For | a person who wants to use a generator or a DAQ that tubebench has no driver for - with or without Claude Code |
+| For | anyone adding a MATLAB driver for a generator or DAQ, manually or with Claude Code or Codex |
 | Work order | WO-001 Part 2 (`docs/workorder_instrument_interface.md` section 5 and section 0, change A) |
 | Contract | `docs/instrument_interface.md` - what a driver must do; this guide says how to get there |
 | Templates | `templates/instrument/` - starting files that already pass the contract tests on their mocks |
 | Worked example | the demo source `demo` (section 13): made from the templates by following this guide |
-| Claude Code | `.claude/skills/add-instrument/SKILL.md` runs this guide step by step; it adds nothing to it |
+| Agent entry points | Claude Code offers `/add-instrument`. Codex offers `$add-instrument` from its repository skills. Both follow this guide. |
 
 tubebench talks to its instruments only through **drivers**: one MATLAB class per instrument that
 implements the contract of `docs/instrument_interface.md`. The configuration chooses a driver per
@@ -620,7 +620,7 @@ Pass: the calibration completes and Test E passes (criteria in `docs/validation_
 
 ## 12. Safety rules
 
-These hold in every step, for a person and for Claude Code alike.
+These rules apply to anyone following the driver guide, including coding assistants.
 
 1. **Simulation first.** No instrument is contacted before step 9 is complete. Configurations for
    development have `"mode": "simulation"`; the lab file `config/user_config.json` is not changed.
@@ -639,7 +639,7 @@ These hold in every step, for a person and for Claude Code alike.
    only read; reprocessing writes a new folder.
 8. **No clicking or typing on the owner's screen**; the owner's MATLAB session and windows stay as
    they are. Run tests in a separate MATLAB (section 9, step 5). Whoever works on the owner's PC
-   without being the owner (a helper, Claude Code) opens windows only hidden or in a MATLAB
+   without being the owner (a helper or coding assistant) opens windows only hidden or in a MATLAB
    process of their own, never in the owner's session.
 9. **Commit, never push** unless the owner asks; add files by name.
 10. **Never mark a hardware step passed without a real measurement** (`docs/hardware_status.md`).

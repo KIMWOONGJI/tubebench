@@ -99,7 +99,7 @@ Possible issues and remedies (each requires **your** decision; the software neve
 3. Check `config/user_config.json` (lab settings, part of the repository; see the user guide).
    On a set-up other than the lab tube, create it from `config/example_config.json`.
 4. Start the program: double-click `start_tubebench.bat` in the project folder, or type
-   `tubebench` (`tubebench sim`: virtual tube for practice) in MATLAB (the old names
+   `tubebench` (`tubebench sim`: current TIT v3.1 simulation) in MATLAB (the old names
    `start_tubeapp.bat` and `tubeapp` were removed on 2026-10-11). `start_tubebench.bat` starts
    MATLAB without its desktop (`-nodesktop -nosplash`: about 1.5 s faster, and the program window
    is the only large window). A small MATLAB command window stays open behind the program; closing the program

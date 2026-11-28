@@ -95,6 +95,7 @@ cfg.geometry = struct('diameter', 0.029, ...
 % analysis. Values from the lab CAD assembly (cad/transfer-impedance-tube.step,
 % SolidWorks 2024 AP214 "Assy_SIT", read 2026-10-08 with tim.cad.readStep).
 cfg.tubeDrawing = struct( ...
+    'model', 'SIT', ...                 % drawing and calibration fixture
     'outerDiameter', 0.065, ...          % flanges, specimen section, extension, end cap [m]
     'bodyDiameter', 0.045, ...           % measurement tube between the flanges [m]
     'flangeThickness', 0.009, ...        % joint flanges [m]

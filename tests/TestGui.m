@@ -823,7 +823,7 @@ classdef TestGui < matlab.unittest.TestCase
         function steppedFieldsFollowTheMode(tc)
             % before 2026-10-09 f start/stop, duration and repetitions reached only the sweep
             app = tim.gui.Tubebench('', 'Visible', 'off'); tc.addTeardown(@() delete(app));
-            h = app.H; c = tim.app.defaultConfig();
+            h = app.H; c = app.Cfg;
             tc.verifyEqual(h.durLabel.Text, 'Sweep duration [s]');
             h.exMode.Value = 'stepped'; feval(h.exMode.ValueChangedFcn, h.exMode, struct('PreviousValue', 'sweep'));
             tc.verifyEqual(h.durLabel.Text, 'Number of steps');
@@ -868,7 +868,7 @@ classdef TestGui < matlab.unittest.TestCase
             % dB value is never read as mm/s); the configuration follows the row
             % and a saved file brings it back
             app = tim.gui.Tubebench('', 'Visible', 'off'); tc.addTeardown(@() delete(app));
-            h = app.H; c = tim.app.defaultConfig();
+            h = app.H; c = app.Cfg;
             on = matlab.lang.OnOffSwitchState.on; off = matlab.lang.OnOffSwitchState.off;
             % the place and the controls
             tc.verifyEqual(h.eqMode.Parent.Layout.Row, h.settleCyc.Parent.Layout.Row + 1, 'below the cycles row');
@@ -1641,7 +1641,7 @@ classdef TestGui < matlab.unittest.TestCase
             file = top(strcmp({top.Text}, 'File'));
             tc.verifyEqual(flip({file.Children.Text}), {'Open measurement…', ...
                 'Combine two saved measurements (two loads)…', 'Load configuration…', ...
-                'Save configuration…', 'Exit'}, 'File menu');
+                'Load simulation (TIT v3.1)', 'Save configuration…', 'Exit'}, 'File menu');
             tc.verifyEmpty(findall(app.Fig, 'Type', 'uihyperlink'), 'no footer link any more');
             tc.verifyEqual(app.H.formulaTab.Title, 'Formula');
             % user request 2026-10-09: tabs grouped by the workflow (major tab > sub tab)

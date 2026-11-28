@@ -648,6 +648,16 @@ classdef MeasurementSession < handle
             obj.Rig.MicPosOfChannel = mapping;
         end
 
+        function mountSimulationFixture(obj, geometry, simulation, specimen)
+            % Record the same fixture in the raw sweeps that the rig models.
+            if isempty(obj.Rig), error('tim:session:sim', 'Only available in simulation mode.'); end
+            obj.Cfg.geometry = geometry;
+            obj.Cfg.simulation = simulation;
+            obj.Rig.Geometry = simulation.Geometry;
+            obj.setSimulationSample(specimen);
+            obj.setTermination(obj.Termination);
+        end
+
         function prev = setSimulationSample(obj, sample)
             %SETSIMULATIONSAMPLE Simulation only: exchange the specimen of the virtual
             %   rig, e.g. struct('type','air') = empty specimen section (air column of

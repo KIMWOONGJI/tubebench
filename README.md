@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/MATLAB-R2022b-e16737" alt="MATLAB R2022b">
   <img src="https://img.shields.io/badge/toolbox-Signal%20Processing-lightgrey" alt="Signal Processing Toolbox">
   <img src="https://img.shields.io/badge/version-1.6.6-informational" alt="Version 1.6.6">
-  <img src="https://img.shields.io/badge/tests-447-brightgreen" alt="447 automated tests">
+  <img src="https://img.shields.io/badge/tests-450-brightgreen" alt="450 automated tests">
   <img src="https://img.shields.io/badge/method-ASTM%20E2611-555555" alt="ASTM E2611">
 </p>
 
@@ -49,9 +49,8 @@ background, the verification and the principle are summarised on the
 [project page](https://kimwoongji.github.io/projects/tubebench.html).
 
 <p align="center">
-  <img src="docs/images/tube_setup.png" alt="The tubebench window: Setup > Tube setup with the 3D model of the lab tube" width="100%">
-  <br><sub>Setup › Tube setup: the 3D model follows the geometry entered in the window, and the analysis band
-  follows the ASTM E1050 / E2611 limits of the tube (simulation mode).</sub>
+  <a href="docs/images/tit-v31-setup-native-window.png"><img src="docs/images/tit-v31-setup-native-window.png" alt="Full MATLAB simulation window. Instrument, excitation and measurement controls occupy the left sidebar. The Tube setup workspace on the right shows the TIT v3.1 tube with its specimen, the termination controls and geometry table, and the Messages pane below." width="100%"></a>
+  <br><sub>Run <code>tubebench sim</code> and select Setup › Tube setup to see the 130 mm specimen and absorbing termination. The left sidebar holds the workflow controls. Click the image to view the full 1728 × 972 MATLAB window (16:9).</sub>
 </p>
 
 ## Features
@@ -83,15 +82,15 @@ background, the verification and the principle are summarised on the
 - **Runs without hardware.** Protocol-level mocks of the instruments on an analytic tube model.
   The automated tests exercise the whole workflow, including the window, and replay recorded
   responses of a real LAN-XI module.
-- **Pluggable instruments.** Drivers implement a small contract; templates and a Claude Code skill
-  add a new instrument without changes to the session or the window.
+- **Pluggable instruments.** MATLAB driver templates and a shared guide cover new generators
+  and acquisition devices. Claude Code and Codex can follow the guide from this repository.
 - **Operator prompts in English and Korean.**
 
-https://github.com/user-attachments/assets/815febda-de94-4d78-855e-cb60f887468e
+### TIT v3.1 simulation
 
-<p align="center"><sub>Switching calibration on the virtual tube (pauses for the measurements shortened): the
-microphones swap between the calibration ports M1 (a) and M2 (b), each one staying on its own cable and
-input channel; the empty-tube check (Test E) closes the sequence.</sub></p>
+[Watch the TIT v3.1 switching calibration (MP4, 60 fps)](docs/images/tit-v31-switching.mp4). The microphone numbers and colour bands follow the B&K 4957/PT-070 assemblies between their seats. The rounded dotted paths show the exchange and return. The final frame reports the saved simulation check for the empty 36 mm through coupler.
+
+[Legacy SIT Setup screenshot](docs/images/tube_setup.png) · [Earlier virtual-tube calibration demonstration](https://github.com/user-attachments/assets/815febda-de94-4d78-855e-cb60f887468e).
 
 ## Quick start
 
@@ -105,12 +104,15 @@ git clone https://github.com/kimwoongji/tubebench.git
 Try it without hardware, in MATLAB from the `tubebench` folder:
 
 ```matlab
-tubebench sim                    % the window on a virtual tube
+tubebench sim                    % current TIT v3.1 simulation
 ```
 
 | Command | What it does |
 |---|---|
 | `tubebench` | the window on the real instruments (`config/user_config.json`) |
+| `tubebench sim`, `tubebench simulation`, `tubebench virtual` | Current TIT v3.1 simulation. |
+| `tubebench sim_thin_screen.json` | Reproduce the earlier virtual thin-screen experiment. |
+| `tubebench tit31` | TIT v3.1 simulation with the 20 mm microphone pairs and the 36 mm calibration coupler. Also available under **File > Load simulation (TIT v3.1)**. |
 | `results = run_tests();` | self-test in simulation, report in `tests/last_test_report.txt` |
 | `edit start_here.m` | the workflow as a script, step by step, without the window |
 | `run examples/demo_simulation.m` | full simulated workflow with example plots |
@@ -130,7 +132,7 @@ before measuring: the commit stored with a measurement does not see uncommitted 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/measurement_chain-dark.svg">
-    <img src="docs/images/measurement_chain.svg" alt="Measurement chain: tubebench drives the signal generator over SCPI, the amplifier drives the loudspeaker of the tube, four microphones M1-M4 around the specimen feed the LAN-XI module, which streams to tubebench" width="100%">
+    <img src="docs/images/measurement_chain.svg" alt="MATLAB controls the Keysight 33220A, which drives the tube speaker through an optional amplifier. Four B&amp;K 4957 microphones flank the specimen and feed separate HBK LAN-XI 3676 inputs. A single box groups Claude Code and Codex with their shared add-instrument skill for writing MATLAB drivers." width="100%">
   </picture>
 </p>
 
@@ -165,29 +167,30 @@ The derivations, estimators, frequency limits and validity levels are in
 
 ## Verification
 
-To check the whole chain against an independent reference, a 3D-printed resonator cell was
-measured on the same mount with one load and with two loads (absorber at the tube end, then a rigid
-cap at the joint, then the absorber again; 2026-11-02) and compared with a 3D finite-element model
+A 3D-printed resonator cell was measured on the same mount on 2026-11-02. One load used the
+absorbing tube end. Two loads used that end, a rigid cap at the joint, and the absorbing end
+again for a repeatability check. The simulation is an independent 3D finite-element model
 with thermoviscous losses.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/verification_tl-dark.svg">
-    <img src="docs/images/verification_tl.svg" alt="Transmission loss of a 3D-printed resonator cell from 118 Hz to 4.7 kHz: two-load measurement, one-load measurement and 3D finite-element simulation, with a close-up of the first resonance between 250 and 550 Hz" width="100%">
+    <img src="docs/images/verification_tl.svg" alt="Transmission loss of a resonator cell. Panel (a) shows the tube band. In panel (b), two vertical dotted guides mark 371 and 377 Hz. Three horizontal dotted guides connect the One load, Two loads and Simulation peaks to the transmission-loss axis." width="100%">
   </picture>
-  <br><sub>Transmission loss of the cell: (a) over the tube's band, (b) around the first resonance
-  (shaded in a).</sub>
+  <br><sub>Transmission loss over the tube band (a) and around the first resonance (b).
+  The shared legend identifies One load, Two loads and Simulation. In (b), vertical guides mark the two peak frequencies and horizontal guides show the three peak levels.
+  PNG downloads: <a href="docs/images/verification_tl.png">light</a> · <a href="docs/images/verification_tl-dark.png">dark</a>.</sub>
 </p>
 
-- **Two loads follow the simulation:** 377 Hz and 12.9 dB at the first resonance against 377 Hz
-  and 13.4 dB; the other resonances lie within 3 % of the simulated frequencies, up to 2.4 dB lower
-  above 2 kHz.
-- **One load is biased by the termination:** with the absorbing end alone (|R_term| ≈ 0.5 near
-  400 Hz) the transmission coefficient peaks at 371 Hz and 11.0 dB, and tubebench masks τ and TL on
-  every line, because the end is not anechoic. The two-load transfer matrix removes that
-  dependence.
-- **Nothing moved:** the repeat of the first load reproduced the transfer matrix to 3 % (median);
-  1929 of 2301 frequency lines are valid in both loads.
+- **One load** (blue dashed) gives an apparent first TL peak of **11.0 dB at 371 Hz**.
+  The absorbing termination reflects strongly (|R_term| ≈ 0.5 near 400 Hz). The single-load
+  validity check masks τ and TL for this run. The plot shows the estimate for comparison.
+- **Two loads** (magenta solid) yield **12.9 dB at 377 Hz** from the transfer matrix.
+  Both loads have valid data on 1929 of 2301 frequency lines. Repeating the first load
+  gives a median repeatability residual of 3%.
+- **Simulation** (green dash-dot) predicts **13.4 dB at 377 Hz**. The other measured
+  resonance frequencies lie within 3% of the predictions. Above 2 kHz the measured peaks
+  are up to 2.4 dB lower.
 
 Details and the open checks are in [docs/hardware_status.md](docs/hardware_status.md).
 
@@ -204,11 +207,12 @@ firmware they report.
 | `simcombined` | both | simulated device: one output and four inputs on one clock | simulation |
 | `demo` | signal source | the worked example of the driver guide | simulation |
 
-**Adding an instrument:** write a driver that follows the contract in
-[docs/instrument_interface.md](docs/instrument_interface.md). The step-by-step procedure is
-[docs/adding_an_instrument.md](docs/adding_an_instrument.md), with starting files in
-[`templates/instrument/`](templates/instrument); in [Claude Code](https://claude.com/claude-code)
-the skill `/add-instrument` runs the procedure.
+To add a generator or acquisition device, write a MATLAB driver against the
+[driver contract](docs/instrument_interface.md). Start with the
+[driver guide](docs/adding_an_instrument.md) and [templates](templates/instrument).
+From this repository, invoke `/add-instrument` in Claude Code or `$add-instrument`
+in Codex CLI or the IDE. Both follow the same procedure for the host-side driver,
+protocol mock, offline tests and supervised instrument checks.
 
 ## Project status
 
@@ -219,7 +223,7 @@ instruments.
 
 | Area | Status |
 |---|---|
-| Software | ✅ complete; 447 automated tests in 30 classes (simulation and recorded hardware fixtures) |
+| Software | ✅ complete; 450 automated tests in 31 classes (simulation and recorded hardware fixtures) |
 | Instrument communication: 33220A SCPI, LAN-XI REST, recorder cycle, binary stream, TEDS | ✅ verified on the instruments |
 | Swept-sine measurements in the tube, sine excitation on the bench, microphone chain, switching calibration with its empty-tube check, measurement workflow in the window | ✅ done on the instruments (2026-10-08 to 2026-10-12) |
 | Instrument interface (1.2.0), connection check (1.2.1), generator load at the amplifier input (1.3.0) | ✅ owner's hardware checks passed (2026-10-12 / 2026-10-13) |
@@ -258,7 +262,7 @@ start_here.m            entry point (sections)        run_tests.m   automated te
 tubebench.m, start_tubebench.bat   start the window          LICENSE   MIT
 CHANGELOG.md            changes per version           CITATION.cff  how to cite
 config/                 user_config.json (lab settings), example_config.json (template),
-                        sim_thin_screen.json (virtual tube)
+                        sim_thin_screen.json (virtual thin screen), sim_tit_v31.json (TIT v3.1)
 +tim/+instr             instrument contract: Instrument, SignalSource, Acquisition; registry:
                         drivers (one line per driver), driverInfo, create, checkProducts;
                         drivers Keysight33220A ('keysight33220a', with ScpiTcpTransport) and
@@ -306,7 +310,8 @@ tests/                  matlab.unittest suites + fixtures (real LAN-XI responses
 templates/instrument    starting files for a new driver (source, acquisition, combined device,
                         their protocol mocks and tests, reference document, configuration
                         snippets); not on the path (docs/adding_an_instrument.md)
-.claude/skills          add-instrument: the Claude Code skill that runs the driver guide
+.claude/skills          add-instrument procedure for Claude Code
+.agents/skills          Codex entry point to the same driver guide
 examples/               demo_simulation.m, hardware_commissioning.m, bench_test_no_tube.m,
                         output/ (example plots)
 docs/                   documentation (see above); workorder_*.md: planned work; images/: the
