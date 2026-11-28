@@ -8,7 +8,7 @@
 <h1 align="center">tubebench</h1>
 
 <p align="center">
-  <strong>Four-microphone impedance-tube measurements in MATLAB</strong><br>
+  <strong>Four-microphone transfer impedance tube measurements in MATLAB</strong><br>
   transmission loss · reflection · transfer impedance · transfer matrix<br>
   <sub>by <a href="https://kimwoongji.github.io">Woongji Kim</a> ·
   <a href="https://kimwoongji.github.io/projects/tubebench.html">project page</a></sub>
@@ -42,14 +42,14 @@ settings drift, channels get swapped and calibrations stop matching the data: in
 is what turns a home-built tube into a measurement system.
 
 **tubebench** drives a signal generator and a multichannel acquisition module, records four
-microphones around a specimen in an impedance tube and computes the specimen's acoustic
+microphones around a specimen in a transfer impedance tube and computes the specimen's acoustic
 properties after ASTM E2611, with a validity verdict for every frequency line. It includes a
 complete virtual tube, so every feature, the window included, also runs without hardware. The
 background, the verification and the principle are summarised on the
 [project page](https://kimwoongji.github.io/projects/tubebench.html).
 
 <p align="center">
-  <a href="docs/images/tit-v31-setup-native-window.png"><img src="docs/images/tit-v31-setup-native-window.png" alt="Full MATLAB simulation window. Instrument, excitation and measurement controls occupy the left sidebar. The Tube setup workspace on the right shows the TIT v3.1 tube with its specimen, the termination controls and geometry table, and the Messages pane below." width="100%"></a>
+  <a href="docs/images/tit-v31-setup-native-window.png"><img src="docs/images/tit-v31-setup-native-window.png" alt="Full MATLAB simulation window. Instrument, excitation and measurement controls occupy the left sidebar. The Tube setup workspace on the right shows the transfer impedance tube (TIT v3.1) with its specimen, the termination controls and geometry table, and the Messages pane below." width="100%"></a>
   <br><sub>Run <code>tubebench sim</code> and select Setup › Tube setup to see the 130 mm specimen and absorbing termination. The left sidebar holds the workflow controls. Click the image to view the full 1728 × 972 MATLAB window (16:9).</sub>
 </p>
 
@@ -74,8 +74,7 @@ background, the verification and the principle are summarised on the
 - **No shared clock needed.** Generator and acquisition are not synchronised; every action is
   scheduled on the samples received, and a matched-filter sweep gate keeps the generator's
   switching clicks out of the analysis.
-- **Guided switching calibration.** Twelve operator steps that swap the microphones, ending with
-  an automatic empty-tube check.
+- **Guided switching calibration.** Each of three microphones is compared with the reference before and after switching seats. The simulation checks the empty tube and restores the specimen.
 - **Traceable data.** Raw volts are never modified or overwritten; every measurement stores its
   configuration, calibration, software version and git commit. Results export to CSV, figures to
   PNG, PDF, SVG or FIG.
@@ -86,11 +85,11 @@ background, the verification and the principle are summarised on the
   and acquisition devices. Claude Code and Codex can follow the guide from this repository.
 - **Operator prompts in English and Korean.**
 
-### TIT v3.1 simulation
+### Transfer impedance tube simulation (TIT v3.1)
 
-[Watch the TIT v3.1 switching calibration (MP4, 60 fps)](docs/images/tit-v31-switching.mp4). The microphone numbers and colour bands follow the B&K 4957/PT-070 assemblies between their seats. The rounded dotted paths show the exchange and return. The final frame reports the saved simulation check for the empty 36 mm through coupler.
+[Watch the complete four-microphone switching calibration (MP4, 60 fps)](docs/images/tit-v31-switching.mp4), also available under **Help > Switching calibration video**. The simulation compares CH2, CH3 and CH4 in turn with reference CH1 in configurations I and II. Each microphone keeps its holder and DAQ channel. After six acquisitions the microphones return to measurement order for Test E in the empty 36 mm coupler. The 130 mm specimen and its adapters are then reinstalled.
 
-[Legacy SIT Setup screenshot](docs/images/tube_setup.png) · [Earlier virtual-tube calibration demonstration](https://github.com/user-attachments/assets/815febda-de94-4d78-855e-cb60f887468e).
+[Legacy SIT Setup screenshot](docs/images/tube_setup.png).
 
 ## Quick start
 

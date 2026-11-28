@@ -1,6 +1,6 @@
 # Measurement user guide
 
-This guide describes the program **tubebench** (four-microphone transfer-impedance tube
+This guide describes the program **tubebench** (four-microphone transfer impedance tube
 measurement): the window (`tubebench`), the safety behaviour, the configuration file and the
 script interface. The switching calibration has its own document (`calibration_procedure.md`),
 the hardware tests theirs (`validation_procedure.md`), and the formulas are in `theory.md` and in
@@ -23,7 +23,7 @@ the **Formula** tab of the window.
 
    For script-based use, run `start_here.m` section by section (section 11).
 
-### TIT v3.1 simulation
+### Transfer impedance tube simulation (TIT v3.1)
 
 Choose **File > Load simulation (TIT v3.1)**, or run `tubebench sim`. The aliases `simulation`, `virtual` and `tit31` select the same profile. The no-file GUI constructor `tim.gui.Tubebench()` uses it too.
 
@@ -44,8 +44,7 @@ In CAD the fixed PT-073 plugs at U3 and D3 also carry two outer S16 seals each.
 The GUI shows the plugs in simplified form.
 
 The [default MATLAB Setup window](images/tit-v31-setup-native-window.png), Calibration and Measurement > Two loads
-share the TIT drawing. [The switching clip](images/tit-v31-switching.mp4) shows the
-last exchange and the return to measurement order. The pale layered texture represents
+share the transfer impedance tube drawing. [The complete switching calibration video](images/tit-v31-switching.mp4) shows both measured configurations for CH2, CH3 and CH4 against CH1, the return to measurement order, the empty-tube check and the final specimen installation. Open the same recording from **Help > Switching calibration video**. The pale layered texture represents
 the specified 3M Thinsulate fibrous fill in the absorbing load. The design leaves the
 grade open. The texture detail and colour are illustrative.
 

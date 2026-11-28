@@ -719,6 +719,7 @@ classdef Tubebench < handle
             h.mExit = uimenu(m, 'Text', 'Exit', 'Separator', 'on', 'MenuSelectedFcn', @(~, ~) tim.gui.closeApp(app.Fig, app));
             m = uimenu(app.Fig, 'Text', 'Help');
             docs = {'User guide', 'user_guide.md'; 'Calibration procedure', 'calibration_procedure.md'; ...
+                'Switching calibration video', fullfile('images', 'tit-v31-switching.mp4'); ...
                 'Validation procedure', 'validation_procedure.md'; 'Installation (Windows)', 'installation_windows.md'};
             h.mHelp = gobjects(0);
             for i = 1:size(docs, 1)
@@ -5096,12 +5097,16 @@ classdef Tubebench < handle
         end
 
         function openDoc(app, name)
-            % Help menu: a document of docs/ in the MATLAB Editor (plain Markdown text)
+            % Open local help files. Markdown opens in the editor and MP4 in the system browser.
             f = fullfile(tim.app.projectRoot(), 'docs', name);
             if isfile(f)
-                edit(f);
+                if endsWith(name, '.mp4')
+                    web(char(java.io.File(f).toURI().toASCIIString()), '-browser');
+                else
+                    edit(f);
+                end
             else
-                app.alert(sprintf('Document not found:\n%s', f), 'Help', 'warning');
+                app.alert(sprintf('Help file not found:\n%s', f), 'Help', 'warning');
             end
         end
 

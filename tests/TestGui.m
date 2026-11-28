@@ -1896,15 +1896,16 @@ for i = 1:numel(fc), if isgraphics(fc{i}), delete(fc{i}); end, end
 end
 
 function n = timersExceptOtherWindows(tag)
-% number of timers in this MATLAB session without those of OTHER tubebench
-% windows (every window tags its timers with its TimerTag): the user's own
-% window may start or end its view-preparation or calibration timer while a
-% test runs (tests may run in the user's MATLAB)
+% Count this window's timers and any untagged TubeBench timer. MATLAB graphics
+% creates transient timers of its own while a window or tab is being built.
 if nargin < 1, tag = ''; end
 t = timerfindall;
 if isempty(t), n = 0; return; end
 tags = get(t, {'Tag'});
-n = nnz(~(startsWith(tags, 'tubebench-') & ~strcmp(tags, tag)));
+names = get(t, {'Name'});
+windowTagged = startsWith(tags, 'tubebench-');
+untaggedAppTimer = ~windowTagged & startsWith(names, 'tubebench-', 'IgnoreCase', true);
+n = nnz((windowTagged & strcmp(tags, tag)) | untaggedAppTimer);
 end
 
 function L = labels(ax)
