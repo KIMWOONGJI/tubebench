@@ -49,8 +49,8 @@ background, the verification and the principle are summarised on the
 [project page](https://kimwoongji.github.io/projects/tubebench.html).
 
 <p align="center">
-  <a href="docs/images/tit-v31-setup-native-window.png"><img src="docs/images/tit-v31-setup-native-window.png" alt="Full MATLAB simulation window. Instrument, excitation and measurement controls occupy the left sidebar. The Tube setup workspace on the right shows the transfer impedance tube (TIT v3.1) with its specimen, the termination controls and geometry table, and the Messages pane below." width="100%"></a>
-  <br><sub>Run <code>tubebench sim</code> and select Setup › Tube setup to see the 130 mm specimen and absorbing termination. The left sidebar holds the workflow controls. Click the image to view the full 1728 × 972 MATLAB window (16:9).</sub>
+  <a href="docs/images/tit-v31-setup-native-window.png"><img src="docs/images/tit-v31-setup-native-window.png" alt="Full MATLAB simulation window. Instrument, excitation and measurement controls occupy the left sidebar. The Tube setup workspace on the right shows the transfer impedance tube with its specimen, the termination controls and geometry table, and the Messages pane below." width="100%"></a>
+  <br><sub>Run <code>tubebench sim</code> and open Setup › Tube setup to see how the microphones, specimen and absorbing termination are arranged.</sub>
 </p>
 
 ## Features
@@ -74,7 +74,7 @@ background, the verification and the principle are summarised on the
 - **No shared clock needed.** Generator and acquisition are not synchronised; every action is
   scheduled on the samples received, and a matched-filter sweep gate keeps the generator's
   switching clicks out of the analysis.
-- **Guided switching calibration.** Each of three microphones is compared with the reference before and after switching seats. The simulation checks the empty tube and restores the specimen.
+- **Guided switching calibration.** The app guides the microphone swaps, calculates gain and phase corrections, and checks the calibration in an empty tube.
 - **Traceable data.** Raw volts are never modified or overwritten; every measurement stores its
   configuration, calibration, software version and git commit. Results export to CSV, figures to
   PNG, PDF, SVG or FIG.
@@ -85,13 +85,15 @@ background, the verification and the principle are summarised on the
   and acquisition devices. Claude Code and Codex can follow the guide from this repository.
 - **Operator prompts in English and Korean.**
 
-### Transfer impedance tube simulation (TIT v3.1)
+<a name="transfer-impedance-tube-simulation-tit-v31"></a>
+
+### Microphone switching calibration
 
 https://github.com/user-attachments/assets/0dde5a25-59da-43bb-b7bb-20892e0b6129
 
-[Watch the switching calibration overview (24.3 s, 60 fps)](docs/images/tit-v31-switching.mp4), also available under **Help > Switching calibration video**. The TIT v3.1 simulation uses 20 mm microphone spacing. M1 pairs with M2, M3 and M4 in configurations I and II. Each microphone keeps its holder and DAQ channel. After Test E in the empty 36 mm coupler, the 130 mm specimen and its adapters are reinstalled. The final plot shows the measured gain and phase relative to M1 from a separate lab run with 29 mm microphone spacing (118–4718 Hz).
+In the [simulation](docs/images/tit-v31-switching.mp4), the reference microphone (M1) swaps places with each of the other three microphones. Measuring each pair in both positions separates differences in channel response from the pressure difference between the two ports. The final plot shows the gain and phase of each channel relative to M1, measured in a separate lab calibration.
 
-[Legacy SIT Setup screenshot](docs/images/tube_setup.png).
+[Earlier tube setup screenshot](docs/images/tube_setup.png).
 
 ## Quick start
 
@@ -105,15 +107,14 @@ git clone https://github.com/kimwoongji/tubebench.git
 Try it without hardware, in MATLAB from the `tubebench` folder:
 
 ```matlab
-tubebench sim                    % current TIT v3.1 simulation
+tubebench sim
 ```
 
 | Command | What it does |
 |---|---|
 | `tubebench` | the window on the real instruments (`config/user_config.json`) |
-| `tubebench sim`, `tubebench simulation`, `tubebench virtual` | Current TIT v3.1 simulation. |
+| `tubebench sim`, `tubebench simulation`, `tubebench virtual`, `tubebench tit31` | Open the simulated four-microphone transfer impedance tube. |
 | `tubebench sim_thin_screen.json` | Reproduce the earlier virtual thin-screen experiment. |
-| `tubebench tit31` | TIT v3.1 simulation with the 20 mm microphone pairs and the 36 mm calibration coupler. Also available under **File > Load simulation (TIT v3.1)**. |
 | `results = run_tests();` | self-test in simulation, report in `tests/last_test_report.txt` |
 | `edit start_here.m` | the workflow as a script, step by step, without the window |
 | `run examples/demo_simulation.m` | full simulated workflow with example plots |
@@ -263,7 +264,7 @@ start_here.m            entry point (sections)        run_tests.m   automated te
 tubebench.m, start_tubebench.bat   start the window          LICENSE   MIT
 CHANGELOG.md            changes per version           CITATION.cff  how to cite
 config/                 user_config.json (lab settings), example_config.json (template),
-                        sim_thin_screen.json (virtual thin screen), sim_tit_v31.json (TIT v3.1)
+                        sim_thin_screen.json (virtual thin screen), sim_tit_v31.json (default simulated tube)
 +tim/+instr             instrument contract: Instrument, SignalSource, Acquisition; registry:
                         drivers (one line per driver), driverInfo, create, checkProducts;
                         drivers Keysight33220A ('keysight33220a', with ScpiTcpTransport) and
