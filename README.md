@@ -91,9 +91,7 @@ background, the verification and the principle are summarised on the
 
 https://github.com/user-attachments/assets/0dde5a25-59da-43bb-b7bb-20892e0b6129
 
-In the [simulation](docs/images/tit-v31-switching.mp4), the reference microphone (M1) swaps places with each of the other three microphones. Measuring each pair in both positions separates differences in channel response from the pressure difference between the two ports. The final plot shows the gain and phase of each channel relative to M1, measured in a separate lab calibration.
-
-[Earlier tube setup screenshot](docs/images/tube_setup.png).
+The reference microphone (M1) [swaps positions](docs/images/tit-v31-switching.mp4) with each of the other three microphones in turn. Comparing readings before and after each swap lets tubebench separate differences in channel response from the pressure difference between the two ports. The final plot shows the gain and phase of each channel relative to M1 in a lab calibration.
 
 ## Quick start
 
