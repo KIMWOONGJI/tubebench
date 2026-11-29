@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/MATLAB-R2022b-e16737" alt="MATLAB R2022b">
   <img src="https://img.shields.io/badge/toolbox-Signal%20Processing-lightgrey" alt="Signal Processing Toolbox">
   <img src="https://img.shields.io/badge/version-1.6.6-informational" alt="Version 1.6.6">
-  <img src="https://img.shields.io/badge/tests-450-brightgreen" alt="450 automated tests">
+  <img src="https://img.shields.io/badge/tests-451-informational" alt="451 automated tests">
   <img src="https://img.shields.io/badge/method-ASTM%20E2611-555555" alt="ASTM E2611">
 </p>
 
@@ -37,9 +37,9 @@
 ---
 
 Commercial four-microphone impedance-tube systems are expensive and tied to their vendor's
-hardware, so many labs build their own tube. Run by hand across separate instruments and scripts,
-settings drift, channels get swapped and calibrations stop matching the data: instrument control
-is what turns a home-built tube into a measurement system.
+hardware, so many labs build their own tube. When the generator and recorder are controlled
+separately, the operator has to keep track of which settings and microphone calibration
+belong to each measurement.
 
 **tubebench** drives a signal generator and a multichannel acquisition module, records four
 microphones around a specimen in a transfer impedance tube and computes the specimen's acoustic
@@ -175,10 +175,9 @@ with thermoviscous losses.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/verification_tl-dark.svg">
-    <img src="docs/images/verification_tl.svg" alt="Transmission loss of a resonator cell. Panel (a) shows the tube band. In panel (b), two vertical dotted guides mark 371 and 377 Hz. Three horizontal dotted guides connect the One load, Two loads and Simulation peaks to the transmission-loss axis." width="100%">
+    <img src="docs/images/verification_tl.svg" alt="Transmission loss of a resonator cell. The one-load estimate peaks at 371 Hz. The two-load measurement and simulation both peak at 377 Hz." width="100%">
   </picture>
   <br><sub>Transmission loss over the tube band (a) and around the first resonance (b).
-  The shared legend identifies One load, Two loads and Simulation. In (b), vertical guides mark the two peak frequencies and horizontal guides show the three peak levels.
   PNG downloads: <a href="docs/images/verification_tl.png">light</a> · <a href="docs/images/verification_tl-dark.png">dark</a>.</sub>
 </p>
 
@@ -223,7 +222,7 @@ instruments.
 
 | Area | Status |
 |---|---|
-| Software | ✅ complete; 450 automated tests in 31 classes (simulation and recorded hardware fixtures) |
+| Software | 451 automated tests cover the MATLAB interface, simulation and recorded hardware responses |
 | Instrument communication: 33220A SCPI, LAN-XI REST, recorder cycle, binary stream, TEDS | ✅ verified on the instruments |
 | Swept-sine measurements in the tube, sine excitation on the bench, microphone chain, switching calibration with its empty-tube check, measurement workflow in the window | ✅ done on the instruments (2026-10-08 to 2026-10-12) |
 | Instrument interface (1.2.0), connection check (1.2.1), generator load at the amplifier input (1.3.0) | ✅ owner's hardware checks passed (2026-10-12 / 2026-10-13) |
@@ -360,7 +359,3 @@ Guide 33220-90002. The sources of every formula are listed in [docs/theory.md](d
 The software is provided "as is", without warranty of any kind. It drives a loudspeaker through
 real instruments: keep the level limits of the configuration and check every new set-up in
 simulation first ([user guide](docs/user_guide.md), section 3).
-
-## Author
-
-**Woongji Kim** · <https://kimwoongji.github.io>
