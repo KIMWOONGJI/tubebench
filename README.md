@@ -87,7 +87,7 @@ background, the verification and the principle are summarised on the
 
 ### Transfer impedance tube simulation (TIT v3.1)
 
-[Watch the complete four-microphone switching calibration (MP4, 60 fps)](docs/images/tit-v31-switching.mp4), also available under **Help > Switching calibration video**. The simulation compares CH2, CH3 and CH4 in turn with reference CH1 in configurations I and II. Each microphone keeps its holder and DAQ channel. After six acquisitions the microphones return to measurement order for Test E in the empty 36 mm coupler. The 130 mm specimen and its adapters are then reinstalled.
+[Watch the switching calibration overview (24.3 s, 60 fps)](docs/images/tit-v31-switching.mp4), also available under **Help > Switching calibration video**. The TIT v3.1 simulation uses 20 mm microphone spacing. M1 pairs with M2, M3 and M4 in configurations I and II. Each microphone keeps its holder and DAQ channel. After Test E in the empty 36 mm coupler, the 130 mm specimen and its adapters are reinstalled. The final plot shows the measured gain and phase relative to M1 from a separate lab run with 29 mm microphone spacing (118–4718 Hz).
 
 [Legacy SIT Setup screenshot](docs/images/tube_setup.png).
 

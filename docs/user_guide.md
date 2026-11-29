@@ -44,7 +44,7 @@ In CAD the fixed PT-073 plugs at U3 and D3 also carry two outer S16 seals each.
 The GUI shows the plugs in simplified form.
 
 The [default MATLAB Setup window](images/tit-v31-setup-native-window.png), Calibration and Measurement > Two loads
-share the transfer impedance tube drawing. [The complete switching calibration video](images/tit-v31-switching.mp4) shows both measured configurations for CH2, CH3 and CH4 against CH1, the return to measurement order, the empty-tube check and the final specimen installation. Open the same recording from **Help > Switching calibration video**. The pale layered texture represents
+share the transfer impedance tube drawing. **Help > Switching calibration video** opens the [24.3-second overview](images/tit-v31-switching.mp4). The simulation shows six seated configurations at 20 mm microphone spacing, followed by the empty-tube check and specimen reinstallation. The final plot gives a measured example from the lab tube with 29 mm microphone spacing. M1 is the 0 dB and 0° reference for the other channels. The pale layered texture represents
 the specified 3M Thinsulate fibrous fill in the absorbing load. The design leaves the
 grade open. The texture detail and colour are illustrative.
 
