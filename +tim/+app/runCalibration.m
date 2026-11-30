@@ -63,6 +63,8 @@ a = cfg.analysis;
 g = cfg.geometry;
 dSec = sectionLength(cfg);                      % length of the (empty) specimen section, lab: 75 mm
 through = isfield(cfg, 'tubeDrawing') && isfield(cfg.tubeDrawing, 'model') && strcmp(cfg.tubeDrawing.model, 'TIT v3.1');
+emptyMounted = through && tim.app.isThroughCoupler(g, cfg.tubeDrawing);
+measurementGeometry = g;
 secTxt = '';
 if isfinite(dSec) && dSec > 0, secTxt = sprintf(' (%g mm)', round(1e3 * dSec, 3)); end
 verify = ~isfield(cfg.calibration, 'verifyEmptySection') || cfg.calibration.verifyEmptySection;
@@ -79,7 +81,7 @@ if strcmp(cfg.mode, 'simulation') && ~isempty(session.Rig)
     % exit (a Stop, Cancel or error in a switching step left them in the
     % calibration ports, and the next measurement read swapped microphones)
     restoreMics = onCleanup(@() homeMics(session, home0));
-    if through
+    if through && ~emptyMounted
         original = cfg;
         g = tim.app.throughGeometry(g, dSec);
         cfg.geometry = g;
@@ -98,7 +100,11 @@ end
 % termination, ports sealed); microphones in their measurement ports
 mountKey = 'calMountSpecimen';
 if through
-    prep = tim.app.msg(lang, 'calPrepareThrough', ab(1), ab(2));
+    if emptyMounted
+        prep = tim.app.msg(lang, 'calCheckThrough', ab(1), ab(2));
+    else
+        prep = tim.app.msg(lang, 'calPrepareThrough', ab(1), ab(2));
+    end
     mountKey = 'calMountThrough';
 else
     prep = tim.app.msg(lang, 'calPrepare', secTxt, ab(1), ab(2));
@@ -196,7 +202,7 @@ meta.tube = struct('specimenSection', 'empty', 'sectionLength_m', dSec, ...
     'tube continuous, port positions as in the measurement.']);
 if through
     meta.tube.specimenSection = 'TIT-PT-012';
-    meta.tube.measurementGeometry = original.geometry;
+    meta.tube.measurementGeometry = measurementGeometry;
     meta.tube.note = 'Empty through coupler between the bodies. Test E evaluates its 36 mm air path.';
 end
 meta.acquisition = session.acquisitionChain();   % C_k includes the DAQ inputs: driver, module, input settings
@@ -262,6 +268,7 @@ end
 report(struct('kind', 'verification', 'check', cal.meta.emptyCheck));
 % back to the measurement set-up (the calibration is already saved: a stop here loses nothing)
 clear restoreSpecimen                              % simulation: the specimen section is mounted again
+if emptyMounted, return; end  % the microphones are home and the measurement fixture is already mounted
 try
     prompt(tim.app.msg(lang, mountKey), home);
     session.log('%s', tim.app.msg(lang, mountKey));

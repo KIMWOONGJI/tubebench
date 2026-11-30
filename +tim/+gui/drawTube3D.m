@@ -123,7 +123,8 @@ tit = isfield(td, 'model') && strcmp(td.model, 'TIT v3.1');
 if tit
     if isempty(tk), tk = 'absorber'; end
     xH0 = x(2) + 50 - mm(td.speakerHousingLength);
-    S = titAssembly(S, x, xF, xR, xS, xJ, xT, td, rb, rB, rH, xH0, tk, atJoint, cal && ~opts.specimenMounted, C);
+    emptyCoupler = tim.app.isThroughCoupler(geom, td) || (cal && ~opts.specimenMounted);
+    S = titAssembly(S, x, xF, xR, xS, xJ, xT, td, rb, rB, rH, xH0, tk, atJoint, emptyCoupler, C);
 else
 % upstream tube: flange in the loudspeaker housing, body, joint flange
 S = shell(S, xS, xS + tSF, rb, rSF, metal, [], 'tube');
@@ -198,7 +199,7 @@ end
 out.micGroup = gobjects(1, 4); out.micLabel = gobjects(1, 4); out.micX0 = nan(1, 4);
 out.portLabel = gobjects(1, 4); out.labelSide = [-1 1 -1 1]; out.labelGap = 6;
 out.isTitAssembly = tit;
-out.isTitCalibration = tit && cal;
+out.isTitCalibration = tit && (cal || emptyCoupler);
 zTop = 0;
 for p = 1:4
     c = find(mapping == p, 1);
@@ -394,11 +395,14 @@ if tit
             'FontSize',18,'FontWeight','bold','BackgroundColor','white','Margin',1,'Tag','micID','UserData',c, ...
             'HorizontalAlignment','center','VerticalAlignment','bottom','Interpreter','none');
     end
-    if cal
+    if cal || (emptyCoupler && ~opts.dimensions)
         labels=findobj(ax,'Type','text');
         delete(labels(~ismember(labels,out.micLabel(channels))));
     else
         delete(findobj(ax,'Tag','plugLabel'));
+        if emptyCoupler
+            delete(findobj(ax, 'Tag', 'speakerLabel', '-or', 'Tag', 'emptyLabel', '-or', 'Tag', 'endLabel'));
+        end
     end
     tim.gui.placeTitMicIDs(out,channels,out.micX0(channels),zeros(size(channels)));
 end

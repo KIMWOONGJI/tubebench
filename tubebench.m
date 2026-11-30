@@ -3,9 +3,9 @@ function app = tubebench(what)
 %
 %   tubebench              % real instruments: config/user_config.json
 %                          %   (falls back to config/example_config.json)
-%   tubebench sim          % current TIT v3.1 simulation
+%   tubebench sim          % empty through coupler, 36 mm
 %   tubebench sim_thin_screen.json  % legacy virtual thin-screen experiment
-%   tubebench tit31        % TIT v3.1 simulation, CAD ports 1 and 2 on both sides
+%   tubebench tit31        % porous specimen, 130 mm
 %   tubebench myconf.json  % any configuration file (absolute, or in config/)
 %   app = tubebench(...)   % also return the app object (tim.gui.Tubebench)
 %
@@ -24,7 +24,9 @@ if nargin < 1 || isempty(what)
         file = fullfile(cfgDir, 'example_config.json');
         fprintf('config/user_config.json not found - using config/example_config.json\n');
     end
-elseif any(strcmpi(what, {'sim', 'simulation', 'virtual', 'tit31'}))
+elseif any(strcmpi(what, {'sim', 'simulation', 'virtual'}))
+    file = fullfile(cfgDir, 'sim_through.json');
+elseif strcmpi(what, 'tit31')
     file = fullfile(cfgDir, 'sim_tit_v31.json');
 else
     file = what;

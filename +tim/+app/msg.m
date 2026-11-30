@@ -92,6 +92,9 @@ switch key
             '케이블은 모두 원래 채널에 그대로 두세요.'];
         t.en = ['Configuration II for ch%d: interchange the two microphones – ch%d microphone in port M%d (b), ' ...
             'ch%d microphone in port M%d (a). Leave every cable on its channel.'];
+    case 'calCheckThrough'
+        t.en = 'Check the empty through coupler and the absorbing termination. Leave unused ports sealed. Calibration ports: M%d (a) and M%d (b).';
+        t.ko = '빈 관통 커플러와 흡음 종단을 확인하세요. 사용하지 않는 포트는 막아 두세요. 교정 포트는 M%d (a), M%d (b)입니다.';
     case 'calPrepareThrough'
         t.en = ['Fit the empty TIT-PT-012 through coupler (36 mm) in place of the specimen and both adapters. ' ...
             'Mount the absorbing cartridge. Leave U3 and D3 plugged. Swap the indicated microphones with their cables attached. ' ...

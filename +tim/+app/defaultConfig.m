@@ -116,6 +116,7 @@ cfg.tubeDrawing = struct( ...
     'micRecess', 0.00025, ...            % microphone tip behind the bore wall
     'portDiameter', 0.0064, ...          % hole between holder and bore
     'absorberLength', 0.250, ...         % absorber at the small end [m]: fills the extension tube (M4 + 41 -> 291 mm; owner 2026-11-15; NaN = not known)
+    'throughCouplerMounted', false, ...  % measurement fixture has no specimen or adapters
     'specimenSectionLength', 0.075, ...  % removable middle section SIT-PT-003 (mounted EMPTY for the calibration)
     'source', 'CAD Assy_SIT (SolidWorks 2024, AP214), read 2026-10-08');
 

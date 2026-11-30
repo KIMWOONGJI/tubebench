@@ -111,7 +111,8 @@ tubebench sim
 | Command | What it does |
 |---|---|
 | `tubebench` | the window on the real instruments (`config/user_config.json`) |
-| `tubebench sim`, `tubebench simulation`, `tubebench virtual`, `tubebench tit31` | Open the simulated four-microphone transfer impedance tube. |
+| `tubebench sim`, `tubebench simulation`, `tubebench virtual` | Open the simulated tube with the 36 mm empty through coupler. |
+| `tubebench tit31` | Open the simulated tube with a 130 mm porous specimen. |
 | `tubebench sim_thin_screen.json` | Reproduce the earlier virtual thin-screen experiment. |
 | `results = run_tests();` | self-test in simulation, report in `tests/last_test_report.txt` |
 | `edit start_here.m` | the workflow as a script, step by step, without the window |
@@ -261,7 +262,7 @@ start_here.m            entry point (sections)        run_tests.m   automated te
 tubebench.m, start_tubebench.bat   start the window          LICENSE   MIT
 CHANGELOG.md            changes per version           CITATION.cff  how to cite
 config/                 user_config.json (lab settings), example_config.json (template),
-                        sim_thin_screen.json (virtual thin screen), sim_tit_v31.json (default simulated tube)
+                        sim_thin_screen.json (virtual thin screen), sim_through.json (empty coupler), sim_tit_v31.json (porous specimen)
 +tim/+instr             instrument contract: Instrument, SignalSource, Acquisition; registry:
                         drivers (one line per driver), driverInfo, create, checkProducts;
                         drivers Keysight33220A ('keysight33220a', with ScpiTcpTransport) and

@@ -30,6 +30,14 @@ classdef TestTit31 < matlab.unittest.TestCase
             feval(menu.MenuSelectedFcn, menu, []);
             tc.assertEqual(app.Cfg.mode, 'simulation');
             tc.assertEqual(app.Cfg.tubeDrawing.model, 'TIT v3.1');
+            tc.verifyFalse(app.H.dimChk.Value);
+            tc.verifyEqual(app.Cfg.simulation.Sample.type, 'air');
+            tc.verifyEqual(app.Cfg.geometry.xRear - app.Cfg.geometry.xFront, .036, 'AbsTol', 1e-9);
+            setup = app.H.axTube3D;
+            tc.verifyNotEmpty(findobj(setup, 'Tag', 'throughCoupler'));
+            tc.verifyEmpty(findobj(setup, 'Tag', 'specimenAdapter'));
+            ids = findobj(setup, 'Type', 'text');
+            tc.verifyEqual(sort(string({ids.String})), ["M1" "M2" "M3" "M4"]);
             app.drawCalSetup(1:4, '', '');
             M = app.H.cal3D;
             tc.verifyEqual(M.portX, [-70.2 -50.2 86.2 106.2], 'AbsTol', 1e-9);

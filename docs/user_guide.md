@@ -15,7 +15,7 @@ the **Formula** tab of the window.
    changes, so that the history keeps the measured geometry.
 3. Start the window:
    * double-click `start_tubebench.bat` (real instruments, `config\user_config.json`), or
-     `start_tubebench.bat sim` (TIT v3.1 simulation, `config\sim_tit_v31.json`). It
+     `start_tubebench.bat sim` (TIT v3.1 simulation, `config\sim_through.json`). It
      starts MATLAB without its desktop (faster); a small MATLAB command window stays open behind
      the program, also after the program is closed: type `tubebench` there to open the program
      again, and `exit` (or close that window) to quit MATLAB;
@@ -25,10 +25,10 @@ the **Formula** tab of the window.
 
 ### Transfer impedance tube simulation (TIT v3.1)
 
-Choose **File > Load simulation (TIT v3.1)**, or run `tubebench sim`. The aliases `simulation`, `virtual` and `tit31` select the same profile. The no-file GUI constructor `tim.gui.Tubebench()` uses it too.
+Choose **File > Load simulation (TIT v3.1)**, or run `tubebench sim`. The simulation starts with a 36 mm empty through coupler. The aliases `simulation` and `virtual` select the same profile. The no-file GUI constructor `tim.gui.Tubebench()` uses it too.
 
 The no-argument application launcher `tubebench` reads `user_config.json`, falling back to `example_config.json` if it is missing. The supplied lab file identifies the 75 mm SIT fixture. The example has unmeasured positions. Switching a lab configuration to simulated instruments retains its own fixture; use the File menu to load the complete TIT profile.
-Use **Setup > Tube setup** to inspect the mounted specimen. Press **Connect**, then
+Use **Setup > Tube setup** to inspect the mounted fixture. Press **Connect**, then
 **Run switching calibration…** to watch the four channels change ports.
 
 The profile uses the nominal v3.1 assembly with the 29 mm bore. U and D denote the
@@ -48,7 +48,7 @@ share the transfer impedance tube drawing. **Help > Switching calibration video*
 the specified 3M Thinsulate fibrous fill in the absorbing load. The design leaves the
 grade open. The texture detail and colour are illustrative.
 
-The measurement setup has two 18 mm adapters and a 130 mm specimen. The simulation
+For a specimen measurement, run `tubebench tit31`. This setup has two 18 mm adapters and a 130 mm specimen. The simulation
 uses a porous material with an assumed flow resistivity of 12,000 Pa·s/m².
 For calibration the TIT-PT-012 through coupler takes the place of the specimen and both
 adapters. Test E uses the resulting 36 mm air path. The downstream body, its ports

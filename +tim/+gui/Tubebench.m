@@ -176,7 +176,7 @@ classdef Tubebench < handle
                 app.StartWin = sw;
             end
             if isempty(cfgFile)
-                cfgFile=fullfile(tim.app.projectRoot(),'config','sim_tit_v31.json');
+                cfgFile=fullfile(tim.app.projectRoot(),'config','sim_through.json');
             end
             app.Cfg=tim.app.loadConfig(cfgFile);
             app.startStep('Building the control panel…', 0.06);
@@ -714,7 +714,7 @@ classdef Tubebench < handle
             h.mLoadCfg = uimenu(m, 'Text', 'Load configuration…', 'Separator', 'on', ...
                 'MenuSelectedFcn', @(~, ~) app.onLoadConfig());
             h.mTit31 = uimenu(m, 'Text', 'Load simulation (TIT v3.1)', ...
-                'MenuSelectedFcn', @(~, ~) app.onLoadConfig(fullfile(tim.app.projectRoot(), 'config', 'sim_tit_v31.json')));
+                'MenuSelectedFcn', @(~, ~) app.onLoadConfig(fullfile(tim.app.projectRoot(), 'config', 'sim_through.json')));
             h.mSaveCfg = uimenu(m, 'Text', 'Save configuration…', 'MenuSelectedFcn', @(~, ~) app.onSaveConfig());
             h.mExit = uimenu(m, 'Text', 'Exit', 'Separator', 'on', 'MenuSelectedFcn', @(~, ~) tim.gui.closeApp(app.Fig, app));
             m = uimenu(app.Fig, 'Text', 'Help');
@@ -1097,7 +1097,8 @@ classdef Tubebench < handle
             h.secChk = uicheckbox(page.Tools, 'Text', 'Section view', 'Value', true, ...
                 'Tooltip', 'remove the half towards the viewer: bore, specimen and microphone tips visible', ...
                 'ValueChangedFcn', @(~, ~) app.onTubeChanged());
-            h.dimChk = uicheckbox(page.Tools, 'Text', 'Dimensions', 'Value', true, ...
+            h.dimChk = uicheckbox(page.Tools, 'Text', 'Dimensions', ...
+                'Value', ~tim.app.isThroughCoupler(app.Cfg.geometry, app.Cfg.tubeDrawing), ...
                 'ValueChangedFcn', @(~, ~) app.onTubeChanged());
             % the termination (WO-005, owner decision 2026-10-14): a box above the
             % geometry table - one load: its termination; two loads: load A, load B,
@@ -3282,6 +3283,9 @@ classdef Tubebench < handle
                 app.log('Disconnected: a new configuration was loaded - press Connect again.');
             end
             app.Cfg = cfg; app.LastCheck = '';
+            if app.isBuilt('tube')
+                app.H.dimChk.Value = ~tim.app.isThroughCoupler(cfg.geometry, cfg.tubeDrawing);
+            end
             app.CalStep = 0; app.CalDirty = true;
             app.LastMeas = []; app.LastRes = []; app.LastCfg = []; app.Saved = true; app.Opened = false;
             app.LastLoads = []; app.LastTM = [];
@@ -3910,7 +3914,7 @@ classdef Tubebench < handle
             if isscalar(dSec) && isfinite(dSec) && dSec > 0, secTxt = sprintf('%g mm ', round(1e3 * dSec, 3)); end
             keys = {'prep'}; labels = {sprintf('Prepare: empty %sspecimen section', secTxt)};
             if strcmp(c.tubeDrawing.model, 'TIT v3.1')
-                labels{1} = 'Prepare: mount TIT-PT-012 through coupler';
+                labels{1} = 'Prepare: check the empty through coupler';
             end
             for k = setdiff(1:4, ref)
                 keys{end + 1} = sprintf('ch%d_I', k); %#ok<AGROW>
@@ -3927,7 +3931,9 @@ classdef Tubebench < handle
                 doneLbl = 'Back to M1–M4 + empty-tube check';
             end
             keys{end + 1} = 'done'; labels{end + 1} = doneLbl;
-            keys{end + 1} = 'mount'; labels{end + 1} = 'Mount the specimen section again';
+            if ~tim.app.isThroughCoupler(c.geometry, c.tubeDrawing)
+                keys{end + 1} = 'mount'; labels{end + 1} = 'Mount the specimen section again';
+            end
             if ~isequal(keys, app.CalKeys) || app.CalStep == 0
                 app.CalKeys = keys; app.CalList.rebuild(keys, labels);
             end
@@ -4068,7 +4074,7 @@ classdef Tubebench < handle
             if ~isempty(msgs), geom = app.Cfg.geometry; end
             td = app.drawingDims();
             mounted = app.CalSteps > 0 && app.CalStep == app.CalSteps;
-            if strcmp(td.model, 'TIT v3.1') && ~mounted
+            if strcmp(td.model, 'TIT v3.1') && ~mounted && ~tim.app.isThroughCoupler(geom, td)
                 geom = tim.app.throughGeometry(geom, td.specimenSectionLength);
             end
             M = tim.gui.drawTube3D(app.H.axCalSetup, geom, td, mapping, ...
