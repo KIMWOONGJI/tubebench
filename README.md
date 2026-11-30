@@ -49,8 +49,8 @@ background, the verification and the principle are summarised on the
 [project page](https://kimwoongji.github.io/projects/tubebench.html).
 
 <p align="center">
-  <a href="docs/images/tit-v31-setup-native-window.png"><img src="docs/images/tit-v31-setup-native-window.png" alt="Full MATLAB simulation window. Instrument, excitation and measurement controls occupy the left sidebar. The Tube setup workspace on the right shows the transfer impedance tube with its specimen, the termination controls and geometry table, and the Messages pane below." width="100%"></a>
-  <br><sub>Run <code>tubebench sim</code> and open Setup › Tube setup to see how the microphones, specimen and absorbing termination are arranged.</sub>
+  <a href="docs/images/tit-v31-setup-native-window.png"><img src="docs/images/tit-v31-setup-native-window.png" alt="Full MATLAB simulation window. Instrument, excitation and measurement controls occupy the left sidebar. The Tube setup workspace on the right shows the transfer impedance tube with an empty through coupler, the termination controls and geometry table, and the Messages pane below." width="100%"></a>
+  <br><sub>Tube setup with an empty through coupler between the two microphone pairs.</sub>
 </p>
 
 ## Features
