@@ -305,8 +305,12 @@ xl = [xH0 - 20, xT + tc + 20];                       % x limits of the drawing
 T = drawScale(ax, xl);                               % screen scale for the label layout
 % left-aligned on the housing back: stays inside the drawing, above the tube
 speakerText = 'loudspeaker (large end)';
-if tit, speakerText = 'TIT v3.1'; end
-text(ax, xH0, 0, rH + 6, speakerText, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom', ...
+speakerZ = rH + 6;
+if tit
+    speakerText = 'loudspeaker';
+    speakerZ = rH + 18;  % clear the raised grip on the speaker housing
+end
+text(ax, xH0, 0, speakerZ, speakerText, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom', ...
     'FontSize', C.fs, 'Color', C.text, 'Tag', 'speakerLabel');
 absTxt = '(absorber schematic)'; if laGiven, absTxt = sprintf('absorber %g mm', round(la, 3)); end
 switch [tk '|' char(string(atJoint))]
@@ -327,7 +331,7 @@ switch [tk '|' char(string(atJoint))]
         end
 end
 if tit && strcmp(tk, 'absorber')
-    tl = {'Absorbing cartridge','TIT-PT-041  ·  300 mm'};
+    tl = 'absorbing termination';
 end
 if atJoint
     % in the space of the removed extension tube, at the height of the tube
@@ -464,6 +468,8 @@ else
     S = shell(S, xF+flange, xR-flange, rb, 60, C.spec, [], 'specimenSection');
     S = shell(S, xR-flange, xR, rb, 32.5, adapter, [], 'specimenSection');
     S = specimenSolid(S, xF, xR, rb-0.05, C, -0.03);
+    text(S.ax, (xF+xR)/2, 0, -65, 'specimen', 'HorizontalAlignment', 'center', ...
+        'VerticalAlignment', 'top', 'FontSize', C.fs, 'Color', C.specText, 'Tag', 'specimenLabel');
 end
 S = portedBody(S, down, xJ+4, rb, rB, [x(3:4) plugX(2)], body, 'micSection');
 if ~atJoint
