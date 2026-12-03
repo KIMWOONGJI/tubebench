@@ -3,34 +3,34 @@
   "mode": "simulation",
   "geometry": {
     "diameter": 0.029,
-    "micPositions": [-0.0702, -0.0502, 0.0862, 0.1062],
+    "micPositions": [-0.0782, -0.0582, 0.0882, 0.1082],
     "spacingUp": 0.020,
     "spacingDown": 0.020,
     "xFront": 0,
-    "xRear": 0.036,
+    "xRear": 0.030,
     "note": "Empty through coupler. Positions are relative to its upstream shoulder."
   },
   "tubeDrawing": {
-    "model": "TIT v3.1",
+    "model": "TIT v3.5",
     "throughCouplerMounted": true,
     "bodyDiameter": 0.076,
     "outerDiameter": 0.076,
-    "flangeThickness": 0.018,
+    "flangeThickness": 0.014,
     "upstreamLength": 0.11756,
     "downstreamTubeEnd": 0.101,
     "downstreamLength": 0.401,
     "endCapThickness": 0.010,
     "speakerHousingDiameter": 0.117,
-    "speakerHousingLength": 0.271,
+    "speakerHousingLength": 0.279,
     "speakerCavityDiameter": 0.096,
-    "holderDiameter": 0.019,
-    "holderHeight": 0.0265,
+    "holderDiameter": 0.015,
+    "holderHeight": 0.0115,
     "micRecess": 0.0003,
     "micLength": 0.0346,
-    "portDiameter": 0.018,
+    "portDiameter": 0.0152,
     "absorberLength": 0.300,
-    "specimenSectionLength": 0.036,
-    "source": "TIT v3.1, assembly and design study 75. One-piece TIT-PT-041 cartridge. All dimensions nominal."
+    "specimenSectionLength": 0.030,
+    "source": "TIT-AS-001_v3_5.step and TIT-PT-012_through_coupler.step, nominal dimensions. The 30 mm reference planes are the two flange shoulders."
   },
   "excitation": {
     "sweep": {"fStart": 80, "fStop": 5500, "duration": 3, "repetitions": 2}
@@ -41,13 +41,13 @@
   "simulation": {
     "Geometry": {
       "diameter": 0.029,
-      "micPositions": [-0.0702, -0.0502, 0.0862, 0.1062],
+      "micPositions": [-0.0782, -0.0582, 0.0882, 0.1082],
       "spacingUp": 0.020,
       "spacingDown": 0.020,
       "xFront": 0,
-      "xRear": 0.036
+      "xRear": 0.030
     },
     "Sample": {"type": "air"},
-    "Termination": {"R": 0.03, "x": 0.2072}
+    "Termination": {"R": 0.03, "x": 0.2092}
   }
 }

@@ -1,7 +1,7 @@
 classdef TestTit31 < matlab.unittest.TestCase
     methods (Test)
         function cancelledCalibrationRestoresFixture(tc)
-            c = tim.app.loadConfig(fullfile(tim.app.projectRoot(), 'config', 'sim_tit_v31.json'));
+            c = tim.app.loadConfig(fullfile(tim.app.projectRoot(), 'tests', 'fixtures', 'sim_tit_v31.json'));
             s = tim.app.MeasurementSession(c);
             tc.addTeardown(@() s.close());
             s.connect();
@@ -26,34 +26,55 @@ classdef TestTit31 < matlab.unittest.TestCase
         function selectProfileAndSwap(tc)
             app = tim.gui.Tubebench(fullfile(tim.app.projectRoot(), 'config', 'user_config.json'), 'Visible', 'off');
             tc.addTeardown(@() delete(app));
-            menu = app.H.mTit31;
+            menu = app.H.mLoadSimulation;
             feval(menu.MenuSelectedFcn, menu, []);
             tc.assertEqual(app.Cfg.mode, 'simulation');
-            tc.assertEqual(app.Cfg.tubeDrawing.model, 'TIT v3.1');
+            tc.assertEqual(app.Cfg.tubeDrawing.model, 'TIT v3.5');
             tc.verifyFalse(app.H.dimChk.Value);
             tc.verifyEqual(app.Cfg.simulation.Sample.type, 'air');
-            tc.verifyEqual(app.Cfg.geometry.xRear - app.Cfg.geometry.xFront, .036, 'AbsTol', 1e-9);
+            tc.verifyEqual(app.Cfg.geometry.xRear - app.Cfg.geometry.xFront, .030, 'AbsTol', 1e-9);
             setup = app.H.axTube3D;
             tc.verifyNotEmpty(findobj(setup, 'Tag', 'throughCoupler'));
             tc.verifyEmpty(findobj(setup, 'Tag', 'specimenAdapter'));
             ids = findobj(setup, 'Type', 'text');
             tc.verifyEqual(sort(string({ids.String})), ["M1" "M2" "M3" "M4"]);
+            tim.gui.drawTube3D(setup,app.Cfg.geometry,app.Cfg.tubeDrawing,1:4,struct('section',false));
+            fullLatches = findobj(setup,'Tag','drawLatch','-or','Tag','latchFasteners');
+            tc.assertNumElements(fullLatches,6);
+            for h = reshape(fullLatches,1,[])
+                tc.verifyLessThan(min(h.Vertices(:,2)),0);
+                tc.verifyGreaterThan(max(h.Vertices(:,2)),0);
+            end
             app.drawCalSetup(1:4, '', '');
             M = app.H.cal3D;
-            tc.verifyEqual(M.portX, [-70.2 -50.2 86.2 106.2], 'AbsTol', 1e-9);
+            tc.verifyEqual(M.portX, [-78.2 -58.2 88.2 108.2], 'AbsTol', 1e-9);
             ax = app.H.axCalSetup;
             tc.verifyNotEmpty(findobj(ax, 'Tag', 'throughCoupler'));
             tc.verifyEmpty(findobj(ax, 'Tag', 'specimen'));
-            plugs = findobj(ax, 'Tag', 'fixedPlug', 'Type', 'surface');
-            tc.verifyEqual(numel(plugs), 4);   % stem and grip at each inactive port
-            plugCentres = arrayfun(@(h) (max(h.XData(:))+min(h.XData(:)))/2, plugs);
-            tc.verifyEqual(sort(plugCentres(:))', [-100.2 -100.2 136.2 136.2], 'AbsTol', 1e-9);
+            tc.verifyEmpty(findobj(ax,'Tag','support'));
+            latches = findobj(ax,'Tag','drawLatch','-or','Tag','latchFasteners');
+            tc.assertNumElements(latches,6);
+            for latch = reshape(latches,1,[])
+                tc.verifyGreaterThan(min(latch.Vertices(:,2)),0);
+            end
+            strokes = findobj(ax,'Tag','cadOutline');
+            tc.verifyEqual(unique([strokes.LineWidth]),[.75 1]);
+            tc.verifyEmpty(findobj(ax,'Tag','specimenFasteners'));
+            for ch = 1:4
+                outlines = findobj(M.micGroup(ch),'Tag','cadOutline');
+                tc.assertNumElements(outlines,3);
+                tc.verifyEqual([outlines.LineWidth],repmat(.75,1,3));
+            end
+            plugs = findobj(ax,'Tag','fixedPlug');
+            tc.assertNumElements(plugs,2);
+            centres = arrayfun(@(h) double(max(h.Vertices(:,1))+min(h.Vertices(:,1)))/2,plugs);
+            tc.verifyEqual(sort(centres(:))',[-108.2 138.2],'AbsTol',1e-4);
             neck = findobj(ax, 'Tag', 'sourceCone');
             tc.verifyNotEmpty(neck);
             tc.verifyNotEmpty(findobj(ax, 'Tag', 'cartridge'));
             mesh = findobj(ax, 'Tag', 'mesh', 'Type', 'surface');
             tx = arrayfun(@(h) min(h.XData(:)), mesh);
-            tc.verifyEqual(min(tx), 207.2, 'AbsTol', 1e-9);
+            tc.verifyEqual(min(tx), 209.2, 'AbsTol', 1e-9);
             tc.verifyEmpty(M.portLabel);
             tc.verifyEqual({M.micLabel.String},{'M1','M2','M3','M4'});
             [~,~,plan]=tim.gui.titRoundedPath(M.portX,M.portX([2 1 3 4]),M.assemblyHeight,0);
@@ -84,7 +105,7 @@ classdef TestTit31 < matlab.unittest.TestCase
             tc.verifyEqual(order,[2 1 3 4]);
             tc.verifyEqual(M.micGroup(1).Matrix(1,4), 20, 'AbsTol', 1e-9);
             tc.verifyEqual(M.micGroup(2).Matrix(1,4), -20, 'AbsTol', 1e-9);
-            tc.verifyEqual([plugs.Parent], repmat(ax, 1, 4));
+            tc.verifyEqual([plugs.Parent], repmat(ax, 1, 2));
 
             function recordSlowDisplay(point)
                 k=sscanf(point,'tit-pose-%d',1);
@@ -139,7 +160,7 @@ classdef TestTit31 < matlab.unittest.TestCase
         end
 
         function couplerCalibrationAndMeasurement(tc)
-            c = tim.app.loadConfig(fullfile(tim.app.projectRoot(), 'config', 'sim_tit_v31.json'));
+            c = tim.app.loadConfig(fullfile(tim.app.projectRoot(), 'tests', 'fixtures', 'sim_tit_v31.json'));
             work = tc.createTemporaryFolder();
             c.output.calibrationDir = work;
             s = tim.app.MeasurementSession(c);

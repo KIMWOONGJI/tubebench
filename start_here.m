@@ -30,7 +30,7 @@ else
 end
 
 %% 1) (optional) Graphical interface instead of the sections below
-% tubebench        % real instruments (config/user_config.json)
+% tubebench user_config.json  % real instruments
 % tubebench sim    % virtual tube (practice)
 
 %% 2) Self-test of the software (simulation only, ~15-20 min; run_tests('fast') is quicker)

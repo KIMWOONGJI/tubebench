@@ -49,7 +49,7 @@ background, the verification and the principle are summarised on the
 [project page](https://kimwoongji.github.io/projects/tubebench.html).
 
 <p align="center">
-  <a href="docs/images/tit-v31-setup-native-window.png"><img src="docs/images/tit-v31-setup-native-window.png" alt="Full MATLAB simulation window. Instrument, excitation and measurement controls occupy the left sidebar. The Tube setup workspace on the right shows the transfer impedance tube with an empty through coupler, the termination controls and geometry table, and the Messages pane below." width="100%"></a>
+  <a href="docs/images/tube-setup-window.png"><img src="docs/images/tube-setup-window.png" alt="Full MATLAB simulation window. Instrument, excitation and measurement controls occupy the left sidebar. The Tube setup workspace on the right shows the transfer impedance tube with an empty through coupler, the termination controls and geometry table, and the Messages pane below." width="100%"></a>
   <br><sub>Tube setup with an empty through coupler between the two microphone pairs.</sub>
 </p>
 
@@ -89,9 +89,9 @@ background, the verification and the principle are summarised on the
 
 ### Microphone switching calibration
 
-https://github.com/user-attachments/assets/0dde5a25-59da-43bb-b7bb-20892e0b6129
+[![Watch the microphone switching calibration](docs/images/switching-calibration-poster.webp)](docs/images/switching-calibration.mp4)
 
-The reference microphone (M1) [swaps positions](docs/images/tit-v31-switching.mp4) with each of the other three microphones in turn. Comparing readings before and after each swap lets tubebench separate differences in channel response from the pressure difference between the two ports. The final plot shows the gain and phase of each channel relative to M1 in a lab calibration.
+The reference microphone (M1) [swaps positions](docs/images/switching-calibration.mp4) with each of the other three microphones in turn. Comparing readings before and after each swap lets tubebench separate differences in channel response from the pressure difference between the two ports. The final plot shows the gain and phase of each channel relative to M1 in a lab calibration.
 
 ## Quick start
 
@@ -110,16 +110,15 @@ tubebench sim
 
 | Command | What it does |
 |---|---|
-| `tubebench` | the window on the real instruments (`config/user_config.json`) |
-| `tubebench sim`, `tubebench simulation`, `tubebench virtual` | Open the simulated tube with the 36 mm empty through coupler. |
-| `tubebench tit31` | Open the simulated tube with a 130 mm porous specimen. |
+| `tubebench user_config.json` | Open the window with the lab instrument settings. |
+| `tubebench`, `tubebench sim`, `tubebench simulation`, `tubebench virtual` | Open the simulated tube with the 30 mm empty through coupler. |
 | `tubebench sim_thin_screen.json` | Reproduce the earlier virtual thin-screen experiment. |
 | `results = run_tests();` | self-test in simulation, report in `tests/last_test_report.txt` |
 | `edit start_here.m` | the workflow as a script, step by step, without the window |
 | `run examples/demo_simulation.m` | full simulated workflow with example plots |
 
 On Windows, **`start_tubebench.bat`** starts MATLAB without its desktop and opens the window
-(`start_tubebench.bat sim` for the virtual tube). The [user guide](docs/user_guide.md), also in the
+(`start_tubebench.bat user_config.json` for the lab instruments). The [user guide](docs/user_guide.md), also in the
 window under Help > User guide, describes every control and view.
 
 **Configuration.** [`config/user_config.json`](config/user_config.json) holds the settings of the
@@ -262,7 +261,7 @@ start_here.m            entry point (sections)        run_tests.m   automated te
 tubebench.m, start_tubebench.bat   start the window          LICENSE   MIT
 CHANGELOG.md            changes per version           CITATION.cff  how to cite
 config/                 user_config.json (lab settings), example_config.json (template),
-                        sim_thin_screen.json (virtual thin screen), sim_through.json (empty coupler), sim_tit_v31.json (porous specimen)
+                        sim_thin_screen.json (virtual thin screen), sim_through.json (empty coupler)
 +tim/+instr             instrument contract: Instrument, SignalSource, Acquisition; registry:
                         drivers (one line per driver), driverInfo, create, checkProducts;
                         drivers Keysight33220A ('keysight33220a', with ScpiTcpTransport) and

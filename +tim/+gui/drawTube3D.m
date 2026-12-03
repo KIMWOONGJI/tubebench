@@ -119,12 +119,22 @@ if ~isempty(opts.termination)
 end
 xEnd = xT; if atJoint, xEnd = xJ; end
 la = mm(td.absorberLength); laGiven = isscalar(la) && isfinite(la) && la > 0;
-tit = isfield(td, 'model') && strcmp(td.model, 'TIT v3.1');
+tit = tim.app.isTitDrawing(td);
+v35 = tit && strcmp(td.model,'TIT v3.5');
+% Show the parametric tube when the operator enters a non-CAD bore or pitch.
+if v35 && (~known || any(abs([2*rb s1 s2]-[29 20 20]) > 0.001))
+    tit = false; v35 = false;
+end
 if tit
     if isempty(tk), tk = 'absorber'; end
     xH0 = x(2) + 50 - mm(td.speakerHousingLength);
     emptyCoupler = tim.app.isThroughCoupler(geom, td) || (cal && ~opts.specimenMounted);
-    S = titAssembly(S, x, xF, xR, xS, xJ, xT, td, rb, rB, rH, xH0, tk, atJoint, emptyCoupler, C);
+    if v35
+        xH0 = x(2) + 58 - mm(td.speakerHousingLength);
+        S = tit35Assembly(S, x, xF, xR, xJ, xT, tk, atJoint, emptyCoupler, rb);
+    else
+        S = titAssembly(S, x, xF, xR, xS, xJ, xT, td, rb, rB, rH, xH0, tk, atJoint, emptyCoupler, C);
+    end
 else
 % upstream tube: flange in the loudspeaker housing, body, joint flange
 S = shell(S, xS, xS + tSF, rb, rSF, metal, [], 'tube');
@@ -207,7 +217,25 @@ for p = 1:4
     if ~tit
         S = holder(S, x(p), rb, rB, rHo, hHo, rM, metal);
     end
-    if tit && isempty(c)
+    if v35
+        zc = 63;  % radial end of the seated SMB connector in the STEP
+        hm = gobjects(1,0);
+        if ~isempty(c)
+            hm = [cadPart(S,'holder',x(p),[.17 .18 .19],'PT070'), ...
+                cadPart(S,'mic',x(p),[.74 .76 .78],sprintf('mic%d',p)), ...
+                cadPart(S,'connector',x(p),[.16 .17 .18],'SMB')];
+            % Channel stripe on the relieved portion of the 15 mm POM grip.
+            phi = linspace(0,pi*(2-S.section),41);
+            hm(end+1) = surf(ax,x(p)+6.81*ones(2,1)*cos(phi),6.81*ones(2,1)*sin(phi), ...
+                [42;46]*ones(size(phi)), 'FaceColor',col,'FaceLighting','none','EdgeColor','none','Tag','holderID');
+            if S.section
+                for side = [-1 1]
+                    hm(end+1) = patch(ax,x(p)+side*[3.66 6.77 6.77 3.66],-.03*ones(1,4), ...
+                        [42 42 46 46],col,'FaceLighting','none','EdgeColor','none','Tag','holderID');
+                end
+            end
+        end
+    elseif tit && isempty(c)
         zc = zTip + lM + 36.4;
         hm = gobjects(1,0);
     else
@@ -274,7 +302,10 @@ for p = 1:4
 end
 out.glow = gobjects(0);
 for p = hiP
-    if tit
+    if v35
+        % Fine identification ring on the mouth of the selected CAD port.
+        out.glow = [out.glow, portGlow(ax,x(p),8.15,38.02,38.10,7.65)];
+    elseif tit
         % A marking on the fixed counterbore floor; the 18 mm aperture stays open.
         out.glow = [out.glow, portGlow(ax, x(p), 9.85, 34.03, 34.12, 9.05)];
         a=linspace(0,2*pi,65);
@@ -287,6 +318,7 @@ end
 out.portX = x; out.mapping = mapping;
 out.assemblyHeight = zTop - rb;
 out.zHandle = zTip + lM + 18;                        % plug top
+if v35, out.zHandle = 63; end
 out.lift = (zTop - zTip + 4) + 10 * (0:3);           % the first lift clears every microphone and cable; +10 mm per further mover (they also move apart in depth)
 out.swapRadius = swapRadius(x, out.lift(1), max(rM, 3.6), rB + hHo - zTip);   % (3.6 mm: plug, see microphone)
 % hatch and outline of the cut faces (one line object each)
@@ -437,6 +469,101 @@ end
 end
 
 % ====================================================================== parts
+function S = tit35Assembly(S, x, xF, xR, xJ, xT, tk, atJoint, through, rb)
+% Issued STEP display meshes, in mm relative to M2, M3 or the mating face.
+body = [.52 .56 .60]; metal = [.66 .69 .71]; dark = [.32 .35 .37];
+cadPart(S,'source',x(2),body,'sourceCone');
+cadPart(S,'downstream',x(3),body,'micSection');
+cadPart(S,'cover',x(2),dark,'sourceCover');
+cadPart(S,'carrier',x(2),metal,'driverCarrier');
+cadPart(S,'driver',x(2),[.20 .21 .22],'driver');
+steel = [.41 .44 .47];
+cadPart(S,'sourceScrews',x(2),steel,'sourceFasteners');
+cadPart(S,'bnc',x(2),metal,'sourceConnector');
+for joint = {'Up','Down','End'}
+    switch joint{1}
+        case 'Up', anchor = x(2);
+        case 'Down', anchor = x(3);
+        case 'End', anchor = xJ;
+    end
+    cadPart(S,['collar' joint{1}],anchor,body,'latchCollar');
+    if ~strcmp(joint{1},'End') || ~atJoint || strcmp(tk,'rigid')
+        cadPart(S,['latch' joint{1}],anchor,metal,'drawLatch');
+        cadPart(S,['latchScrews' joint{1}],anchor,steel,'latchFasteners');
+    end
+end
+for ring = {'guideFront','guideRear','mountFront','mountRear'}
+    cadPart(S,ring{1},x(2),[.12 .13 .14],'driverSeal');
+end
+cadPart(S,'plug',x(2)-50,[.20 .21 .22],'fixedPlug');
+cadPart(S,'plug',x(3)+50,[.20 .21 .22],'fixedPlug');
+if through
+    cadPart(S,'coupler',xF,metal,'throughCoupler');
+else
+    cadPart(S,'specScrewsUp',xF,steel,'specimenFasteners');
+    cadPart(S,'specScrewsDown',xR,steel,'specimenFasteners');
+    cadPart(S,'adapterUp',xF,metal,'specimenAdapter');
+    cadPart(S,'adapterDown',xR,metal,'specimenAdapter');
+    cadPart(S,'specimen',xF,[.48 .54 .58],'specimen',(xR-xF)/130);
+end
+if ~atJoint
+    cadPart(S,'load',xJ,body,'cartridge');
+    if ~strcmp(tk,'open')
+        cadPart(S,'cap',xT,dark,'endCap');
+        cadPart(S,'capScrews',xT,steel,'capFasteners');
+    end
+    if strcmp(tk,'absorber')
+        S = solid(S,xJ,xJ+.5,rb-.05,metal,'mesh');
+        S = solid(S,xJ+.5,xT,rb-.1,tim.gui.titFibreTexture(),'absorber');
+        set(findobj(S.ax,'Tag','absorber','Type','surface'),'FaceLighting','none','SpecularStrength',0);
+    end
+elseif strcmp(tk,'rigid')
+    cadPart(S,'rigid',xJ,dark,'endCap');
+end
+end
+
+function h = cadPart(S, name, origin, colour, tag, axialScale)
+persistent parts
+if isempty(parts)
+    parts = load(fullfile(tim.app.projectRoot(),'resources','tit-v35-display.mat'));
+end
+part = parts.(name);
+if S.section, mesh = part.section; else, mesh = part.full; end
+v = mesh.v;
+if nargin == 6, v(:,1) = v(:,1)*axialScale; end
+v(:,1) = v(:,1)+origin;
+h = patch(S.ax,'Vertices',v,'Faces',mesh.f,'FaceColor',colour,'EdgeColor','none', ...
+    'FaceLighting','flat','AmbientStrength',.68,'SpecularStrength',.15,'Tag',tag);
+if S.section && any(strcmp(name,{'source','downstream','coupler','load','adapterUp','adapterDown'}))
+    % A light bore and a darker cut face distinguish the air path in section.
+    r = hypot(v(:,2),v(:,3));
+    bore = all(abs(r(mesh.f)-14.5)<.03,2);
+    cut = all(abs(reshape(v(mesh.f,2),size(mesh.f)))<.002,2);
+    rgb = repmat(colour,size(mesh.f,1),1);
+    rgb(bore,:) = repmat([.88 .90 .91],nnz(bore),1);
+    rgb(cut,:) = repmat(.86*colour,nnz(cut),1);
+    set(h,'FaceVertexCData',rgb,'FaceColor','flat');
+end
+% Draw the CAD profile in a single line object per part. Keeping it with
+% the patch lets the microphone and its edges travel in one transform.
+edges = double(mesh.outline);
+if ~isempty(edges)
+    segments = reshape([edges, edges(:,2)].',[],1);
+    points = v(segments,:);
+    points(3:3:end,:) = NaN;
+    % The web player reduces the native drawing to roughly 40% of its width.
+    % A heavier body profile keeps the bore visible next to small fittings.
+    bodies = {'source','downstream','load','coupler','cap','rigid','specimen', ...
+        'adapterUp','adapterDown','cover','carrier','collarUp','collarDown','collarEnd'};
+    width = .75;
+    if any(strcmp(name,bodies)), width = 1; end
+    ink = .72*(.38*colour + [.05 .055 .06]);
+    outline = line(S.ax,points(:,1),points(:,2),points(:,3),'Color',ink, ...
+        'LineWidth',width,'Tag','cadOutline','HitTest','off','PickableParts','none');
+    h = [h outline];
+end
+end
+
 function S = titAssembly(S, x, xF, xR, xS, xJ, xT, td, rb, rB, rH, xH0, tk, atJoint, cal, C)
 % Nominal axial section of TIT v3.1 (study 75); dimensions here are mm.
 % xJ is the acoustic land, 4 mm inside the section. xT is the cap's inner face.

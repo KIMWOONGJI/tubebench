@@ -33,14 +33,14 @@ s = 29 mm). Without a calibration of layer B no result is marked valid; the wind
 
 ## B. Switching calibration
 
-In the **transfer impedance tube simulation (TIT v3.1)**, fit the 36 mm TIT-PT-012 through coupler and absorbing
+In the **transfer impedance tube simulation (TIT v3.5)**, fit the 30 mm TIT-PT-012 through coupler and absorbing
 cartridge for the switching sequence. U2 and U1 are the two calibration seats.
 The drawing labels the mobile microphones M1–M4 by acquisition channel. Each 4957
 stays in its black PT-070 holder during extraction, rounded transfer and insertion.
 The higher crossing holder lifts first and seats last. The model eases each holder into
 motion and back to rest, with a smooth change of curvature through both bends.
 Each coloured triangle marks an arrival. Both ends of the dotted paths stop above the markers.
-[Watch the switching calibration overview (24.3 s)](images/tit-v31-switching.mp4), also available from **Help > Switching calibration video**. The demonstration uses 20 mm microphone spacing and marks each of the six seated measurements. The final plot shows the M1-referenced gain and phase correction applied to the 2 November 2026 lab run with 29 mm microphone spacing (118–4718 Hz, `CAL-20261030-170434`).
+[Watch the switching calibration overview (24.3 s)](images/switching-calibration.mp4), also available from **Help > Switching calibration video**. The demonstration uses 20 mm microphone spacing and marks each of the six seated measurements. The final plot shows the M1-referenced gain and phase correction applied to the 2 November 2026 lab run with 29 mm microphone spacing (`CAL-20261030-170434`), shown from 118 to 4,000 Hz.
 
 During live calibration, reference microphone M1 is compared in turn with M2, M3 and M4. Each pair acquires one swept-sine measurement in configuration I and one in II, with two repetitions per measurement. This preset disables the optional I′ remount repeat. U3 and D3 stay plugged. With the coupler fitted, Test E evaluates the shortened
 tube geometry. The program restores the 130 mm specimen and its two adapters after the

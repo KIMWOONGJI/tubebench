@@ -62,7 +62,7 @@ if isfield(opts, 'report'), report = opts.report; end
 a = cfg.analysis;
 g = cfg.geometry;
 dSec = sectionLength(cfg);                      % length of the (empty) specimen section, lab: 75 mm
-through = isfield(cfg, 'tubeDrawing') && isfield(cfg.tubeDrawing, 'model') && strcmp(cfg.tubeDrawing.model, 'TIT v3.1');
+through = isfield(cfg, 'tubeDrawing') && tim.app.isTitDrawing(cfg.tubeDrawing);
 emptyMounted = through && tim.app.isThroughCoupler(g, cfg.tubeDrawing);
 measurementGeometry = g;
 secTxt = '';
@@ -83,9 +83,9 @@ if strcmp(cfg.mode, 'simulation') && ~isempty(session.Rig)
     restoreMics = onCleanup(@() homeMics(session, home0));
     if through && ~emptyMounted
         original = cfg;
-        g = tim.app.throughGeometry(g, dSec);
+        g = tim.app.throughGeometry(g, dSec, cfg.tubeDrawing);
         cfg.geometry = g;
-        [cfg.simulation.Geometry, shift] = tim.app.throughGeometry(original.simulation.Geometry, dSec);
+        [cfg.simulation.Geometry, shift] = tim.app.throughGeometry(original.simulation.Geometry, dSec, cfg.tubeDrawing);
         cfg.simulation.Termination.x = original.simulation.Termination.x + shift;
         cfg.simulation.Sample = struct('type', 'air');
         specimen = session.Rig.Sample;
@@ -203,7 +203,7 @@ meta.tube = struct('specimenSection', 'empty', 'sectionLength_m', dSec, ...
 if through
     meta.tube.specimenSection = 'TIT-PT-012';
     meta.tube.measurementGeometry = measurementGeometry;
-    meta.tube.note = 'Empty through coupler between the bodies. Test E evaluates its 36 mm air path.';
+    meta.tube.note = sprintf('Empty through coupler between the bodies. Test E evaluates its %g mm air path.', dSec*1e3);
 end
 meta.acquisition = session.acquisitionChain();   % C_k includes the DAQ inputs: driver, module, input settings
 meta.integrity = integrity;                       % per switching sweep: ok, problems (calibrationContext warns)

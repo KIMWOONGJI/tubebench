@@ -1641,7 +1641,7 @@ classdef TestGui < matlab.unittest.TestCase
             file = top(strcmp({top.Text}, 'File'));
             tc.verifyEqual(flip({file.Children.Text}), {'Open measurement…', ...
                 'Combine two saved measurements (two loads)…', 'Load configuration…', ...
-                'Load simulation (TIT v3.1)', 'Save configuration…', 'Exit'}, 'File menu');
+                'Load simulation (through coupler)', 'Save configuration…', 'Exit'}, 'File menu');
             tc.verifyEmpty(findall(app.Fig, 'Type', 'uihyperlink'), 'no footer link any more');
             tc.verifyEqual(app.H.formulaTab.Title, 'Formula');
             % user request 2026-10-09: tabs grouped by the workflow (major tab > sub tab)

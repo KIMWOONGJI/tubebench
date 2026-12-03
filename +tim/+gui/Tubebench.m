@@ -1,7 +1,7 @@
 classdef Tubebench < handle
     %TUBEBENCH Main window of tubebench (uifigure, R2022b) for the transfer-impedance tube.
     %
-    %   app = tim.gui.Tubebench();                      % current TIT v3.1 simulation
+    %   app = tim.gui.Tubebench();                      % current TIT v3.5 simulation
     %   app = tim.gui.Tubebench('config/user_config.json');
     %   app = tim.gui.Tubebench(file, 'Visible', 'off')  % hidden window (automated tests)
     %   app = tim.gui.Tubebench(file, 'Deferred', false) % visible, every view built before it appears
@@ -713,13 +713,13 @@ classdef Tubebench < handle
                 'MenuSelectedFcn', @(~, ~) app.onCombine());
             h.mLoadCfg = uimenu(m, 'Text', 'Load configuration…', 'Separator', 'on', ...
                 'MenuSelectedFcn', @(~, ~) app.onLoadConfig());
-            h.mTit31 = uimenu(m, 'Text', 'Load simulation (TIT v3.1)', ...
+            h.mLoadSimulation = uimenu(m, 'Text', 'Load simulation (through coupler)', ...
                 'MenuSelectedFcn', @(~, ~) app.onLoadConfig(fullfile(tim.app.projectRoot(), 'config', 'sim_through.json')));
             h.mSaveCfg = uimenu(m, 'Text', 'Save configuration…', 'MenuSelectedFcn', @(~, ~) app.onSaveConfig());
             h.mExit = uimenu(m, 'Text', 'Exit', 'Separator', 'on', 'MenuSelectedFcn', @(~, ~) tim.gui.closeApp(app.Fig, app));
             m = uimenu(app.Fig, 'Text', 'Help');
             docs = {'User guide', 'user_guide.md'; 'Calibration procedure', 'calibration_procedure.md'; ...
-                'Switching calibration video', fullfile('images', 'tit-v31-switching.mp4'); ...
+                'Switching calibration video', fullfile('images', 'switching-calibration.mp4'); ...
                 'Validation procedure', 'validation_procedure.md'; 'Installation (Windows)', 'installation_windows.md'};
             h.mHelp = gobjects(0);
             for i = 1:size(docs, 1)
@@ -1828,7 +1828,7 @@ classdef Tubebench < handle
         %% ----------------------------------------------------------- state
         function refreshFromCfg(app)
             c = app.Cfg; h = app.H;
-            if strcmp(c.tubeDrawing.model, 'TIT v3.1')
+            if tim.app.isTitDrawing(c.tubeDrawing)
                 set(h.mode, 'Items', {'Simulation'}, 'ItemsData', {'simulation'});
             else
                 set(h.mode, 'Items', {'Simulation', 'Hardware'}, 'ItemsData', {'simulation', 'hardware'});
@@ -2885,7 +2885,7 @@ classdef Tubebench < handle
             end
             h = app.H; P = tim.gui.palette();
             ctl = [app.inputControls(), {h.connect, h.disconnect, h.start, h.background, h.loadCal, h.runCal, ...
-                h.save, h.reprocess, h.mOpenMeas, h.mCombine, h.mLoadCfg, h.mTit31, h.mSaveCfg}, num2cell(h.mHelp)];
+                h.save, h.reprocess, h.mOpenMeas, h.mCombine, h.mLoadCfg, h.mLoadSimulation, h.mSaveCfg}, num2cell(h.mHelp)];
             if tf
                 app.Busy = true; app.BusyWhat = what;
                 for i = 1:numel(ctl), ctl{i}.Enable = 'off'; end
@@ -3913,7 +3913,7 @@ classdef Tubebench < handle
             secTxt = '';
             if isscalar(dSec) && isfinite(dSec) && dSec > 0, secTxt = sprintf('%g mm ', round(1e3 * dSec, 3)); end
             keys = {'prep'}; labels = {sprintf('Prepare: empty %sspecimen section', secTxt)};
-            if strcmp(c.tubeDrawing.model, 'TIT v3.1')
+            if tim.app.isTitDrawing(c.tubeDrawing)
                 labels{1} = 'Prepare: check the empty through coupler';
             end
             for k = setdiff(1:4, ref)
@@ -3988,7 +3988,7 @@ classdef Tubebench < handle
             key = app.CalKeys{min(app.CalStep, end)};
             stepText = tim.app.msg(app.Cfg.ui.language, 'calStepHeader', app.CalStep, app.CalSteps);
             from = app.CalMap;
-            if strcmp(key, 'mount') && strcmp(app.Cfg.tubeDrawing.model, 'TIT v3.1')
+            if strcmp(key, 'mount') && tim.app.isTitDrawing(app.Cfg.tubeDrawing)
                 app.CalDirty = true;       % return from the through coupler to the specimen
             end
             app.drawCalSetup(mapping, msg, stepText, from);
@@ -4062,7 +4062,7 @@ classdef Tubebench < handle
                     else
                         app.CalList.set(key, 'warn', k.text);
                     end
-                    if strcmp(app.Cfg.tubeDrawing.model,'TIT v3.1') && ~isempty(app.TestHook)
+                    if tim.app.isTitDrawing(app.Cfg.tubeDrawing) && ~isempty(app.TestHook)
                         drawnow; app.testPoint('tit-empty-verdict');
                     end
             end
@@ -4074,8 +4074,8 @@ classdef Tubebench < handle
             if ~isempty(msgs), geom = app.Cfg.geometry; end
             td = app.drawingDims();
             mounted = app.CalSteps > 0 && app.CalStep == app.CalSteps;
-            if strcmp(td.model, 'TIT v3.1') && ~mounted && ~tim.app.isThroughCoupler(geom, td)
-                geom = tim.app.throughGeometry(geom, td.specimenSectionLength);
+            if tim.app.isTitDrawing(td) && ~mounted && ~tim.app.isThroughCoupler(geom, td)
+                geom = tim.app.throughGeometry(geom, td.specimenSectionLength, td);
             end
             M = tim.gui.drawTube3D(app.H.axCalSetup, geom, td, mapping, ...
                 struct('mode', 'calibration', 'section', true, 'specimenMounted', mounted, ...
@@ -4089,7 +4089,7 @@ classdef Tubebench < handle
             ab = app.Cfg.calibration.positions;
             % (HTML label: step in bold, the explanation of the drawing small and grey)
             note = @(s) ['<br><span style="color:#5f6368;font-size:11px">' htmlText(s) '</span>'];
-            if strcmp(app.Cfg.tubeDrawing.model,'TIT v3.1')
+            if tim.app.isTitDrawing(app.Cfg.tubeDrawing)
                 app.Pages.cal.Description.Text = 'Switching calibration with the empty coupler. Each 4957 moves with its PT-070 holder.';
                 if isempty(mapping)
                     app.H.calText.Text='Press Run switching calibration. The metal port seats and U3/D3 plugs stay in the tube.';
