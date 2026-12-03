@@ -89,7 +89,7 @@ background, the verification and the principle are summarised on the
 
 ### Microphone switching calibration
 
-[![Watch the microphone switching calibration](docs/images/switching-calibration-poster.webp)](docs/images/switching-calibration.mp4)
+https://github.com/user-attachments/assets/e33e1c69-9b6f-49e9-83e0-02682008512b
 
 The reference microphone (M1) [swaps positions](docs/images/switching-calibration.mp4) with each of the other three microphones in turn. Comparing readings before and after each swap lets tubebench separate differences in channel response from the pressure difference between the two ports. The final plot shows the gain and phase of each channel relative to M1 in a lab calibration.
 
